@@ -10,6 +10,7 @@
 
 #include "rtp_stream_stats.h"
 #include "video_link.h"
+#include "wifi_signal_monitor.h"
 
 constexpr int APFPV_DEFAULT_PORT = 5600;
 constexpr auto APFPV_MULTICAST_GROUP = "224.0.0.1";
@@ -31,7 +32,11 @@ public:
 
     /// Bind `port`, join the APFPV multicast group, and forward to 127.0.0.1:`player_port`.
     /// `codec` set to "H264" or "H265" skips detection.
-    bool start(int port, int player_port, const std::optional<std::string> &codec = std::nullopt);
+    /// `drone_address` locates the Wi-Fi interface for signal data until the relay learns the real address.
+    bool start(int port,
+               int player_port,
+               const std::optional<std::string> &codec = std::nullopt,
+               const std::string &drone_address = {});
 
     void stop();
 
@@ -40,10 +45,8 @@ public:
         return packets_lost_;
     }
 
-    /// No signal data yet. The nl80211 monitor (C3) fills this.
-    std::vector<int> get_link_score() const override {
-        return {};
-    }
+    /// One bar from the Wi-Fi signal of the drone's access point. Empty without signal data.
+    std::vector<int> get_link_score() const override;
 
     /// Packets received late or out of order in the last 1 s window.
     int get_packets_reordered() const {
@@ -63,6 +66,11 @@ public:
     /// Source IP of the last valid RTP packet. Empty until one arrives.
     std::string get_drone_address() const;
 
+    /// Latest Wi-Fi station info for the drone's access point.
+    std::optional<WifiStationInfo> get_wifi_station() const {
+        return signal_monitor_.get_station();
+    }
+
 private:
     Callbacks callbacks_;
 
@@ -81,6 +89,9 @@ private:
 
     mutable std::mutex drone_address_mutex_;
     std::string drone_address_;
+    std::string configured_drone_address_;
+
+    WifiSignalMonitor signal_monitor_;
 
     void run();
 

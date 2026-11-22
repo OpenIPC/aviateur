@@ -590,7 +590,8 @@ void ControlPanel::on_ready() {
                     if (ini[APFPV_PORT].empty()) {
                         GuiInterface::Instance().ShowTip("Invalid port", true);
                         start = false;
-                    } else if (!GuiInterface::StartApfpv(std::stoi(ini[APFPV_PORT]), ini[APFPV_CODEC])) {
+                    } else if (!GuiInterface::StartApfpv(
+                                   std::stoi(ini[APFPV_PORT]), ini[APFPV_CODEC], ini[APFPV_DRONE_ADDRESS])) {
                         GuiInterface::Instance().ShowTip("Failed to bind UDP port " + ini[APFPV_PORT], true);
                         start = false;
                     } else {

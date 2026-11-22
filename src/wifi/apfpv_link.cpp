@@ -12,7 +12,11 @@ constexpr size_t MAX_DATAGRAM_SIZE = 65536;
 
 } // namespace
 
-ApfpvLink::ApfpvLink(Callbacks callbacks) : callbacks_(std::move(callbacks)) {
+ApfpvLink::ApfpvLink(Callbacks callbacks)
+    : callbacks_(std::move(callbacks)), signal_monitor_([this] {
+          std::lock_guard lock(drone_address_mutex_);
+          return drone_address_.empty() ? configured_drone_address_ : drone_address_;
+      }) {
 #ifdef _WIN32
     WSADATA wsaData;
     if (WSAStartup(MAKEWORD(2, 2), &wsaData) != 0) {
@@ -35,7 +39,10 @@ void ApfpvLink::log(bool is_error, const std::string &message) const {
     }
 }
 
-bool ApfpvLink::start(int port, int player_port, const std::optional<std::string> &codec) {
+bool ApfpvLink::start(int port,
+                      int player_port,
+                      const std::optional<std::string> &codec,
+                      const std::string &drone_address) {
     if (thread_) {
         log(true, "APFPV link already started");
         return false;
@@ -43,6 +50,11 @@ bool ApfpvLink::start(int port, int player_port, const std::optional<std::string
 
     player_port_ = player_port;
     codec_override_ = codec;
+    {
+        std::lock_guard lock(drone_address_mutex_);
+        configured_drone_address_ = drone_address;
+        drone_address_.clear();
+    }
 
     rx_socket_ = static_cast<int>(socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP));
     tx_socket_ = static_cast<int>(socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP));
@@ -82,10 +94,12 @@ bool ApfpvLink::start(int port, int player_port, const std::optional<std::string
 
     should_stop_ = false;
     thread_ = std::make_unique<std::thread>([this] { run(); });
+    signal_monitor_.start();
     return true;
 }
 
 void ApfpvLink::stop() {
+    signal_monitor_.stop();
     should_stop_ = true;
     if (thread_) {
         if (thread_->joinable()) {
@@ -111,6 +125,14 @@ void ApfpvLink::close_sockets() {
         wfb_close(tx_socket_);
         tx_socket_ = -1;
     }
+}
+
+std::vector<int> ApfpvLink::get_link_score() const {
+    const auto station = signal_monitor_.get_station();
+    if (!station) {
+        return {};
+    }
+    return {WifiSignalMonitor::signal_to_link_score(station->signal_dbm)};
 }
 
 std::string ApfpvLink::get_drone_address() const {

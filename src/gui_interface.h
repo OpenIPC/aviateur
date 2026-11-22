@@ -410,7 +410,8 @@ public:
     }
 
     /// Receive APFPV video on UDP `port` and relay it to the player. `codec` "Auto" detects it from the stream.
-    static bool StartApfpv(int port, const std::string &codec) {
+    /// `drone_address` locates the Wi-Fi interface for the link score bar.
+    static bool StartApfpv(int port, const std::string &codec, const std::string &drone_address) {
         Instance().forward_port_.reset();
         Instance().playerPort = GetFreePort(DEFAULT_PORT);
         Instance().rtpPktCount_ = 0;
@@ -432,7 +433,7 @@ public:
         }
 
         auto link = std::make_shared<ApfpvLink>(std::move(callbacks));
-        if (!link->start(port, Instance().playerPort, codec_override)) {
+        if (!link->start(port, Instance().playerPort, codec_override, drone_address)) {
             return false;
         }
         Instance().apfpv_link_ = link;
