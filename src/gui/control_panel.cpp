@@ -5,6 +5,51 @@
 
 #include "settings_tab.h"
 
+namespace {
+
+/// Majestic keys shown in the drone settings panel.
+constexpr std::array DRONE_SETTING_KEYS{"video0.codec",
+                                        "video0.size",
+                                        "video0.fps",
+                                        "video0.bitrate",
+                                        "video0.gopSize",
+                                        "video0.rcMode",
+                                        "isp.exposure",
+                                        "outgoing.server"};
+
+/// Changing these keys cuts the video stream.
+constexpr std::array VIDEO_CUTTING_KEYS{"outgoing.server", "video0.codec", "video0.size"};
+
+nlohmann::json::json_pointer to_json_pointer(const std::string &dotted_key) {
+    std::string pointer = "/" + dotted_key;
+    std::ranges::replace(pointer, '.', '/');
+    return nlohmann::json::json_pointer(pointer);
+}
+
+std::string setting_to_text(const nlohmann::json &value) {
+    if (value.is_string()) {
+        return value.get<std::string>();
+    }
+    if (value.is_null()) {
+        return "";
+    }
+    return value.dump();
+}
+
+/// Keeps string keys as strings. Otherwise sends numbers and booleans typed, and anything else as a string.
+nlohmann::json text_to_setting(const std::string &text, const nlohmann::json &loaded) {
+    if (loaded.is_string()) {
+        return text;
+    }
+    auto parsed = nlohmann::json::parse(text, nullptr, false);
+    if (parsed.is_number() || parsed.is_boolean()) {
+        return parsed;
+    }
+    return text;
+}
+
+} // namespace
+
 void ControlPanel::update_dongle_list(const std::shared_ptr<vecgui::MenuButton> &menu_button,
                                       std::string &dongle_name) {
     auto menu = menu_button->get_popup_menu().lock();
@@ -69,6 +114,39 @@ void ControlPanel::update_apfpv_start_button_looking(bool start_status) const {
         apfpv_play_button_->set_text(context->translation_server->get_translation("start") + " (F5)");
         apfpv_item_mask_->hide();
     }
+}
+
+void ControlPanel::show_drone_settings(const nlohmann::json &config) {
+    drone_settings_loaded_.clear();
+    for (size_t i = 0; i < DRONE_SETTING_KEYS.size(); i++) {
+        const std::string key = DRONE_SETTING_KEYS[i];
+        auto pointer = to_json_pointer(key);
+        nlohmann::json value;
+        if (config.contains(pointer)) {
+            value = config[pointer];
+        }
+        drone_settings_loaded_[key] = value;
+        drone_setting_edits_[i]->set_text(setting_to_text(value));
+    }
+}
+
+nlohmann::json ControlPanel::collect_drone_setting_changes(bool &cuts_video) const {
+    cuts_video = false;
+    nlohmann::json changes = nlohmann::json::object();
+    for (size_t i = 0; i < DRONE_SETTING_KEYS.size(); i++) {
+        const std::string key = DRONE_SETTING_KEYS[i];
+        const auto text = drone_setting_edits_[i]->get_text();
+        const auto &loaded = drone_settings_loaded_.at(key);
+        // An empty field would delete the key on the drone. Leave it alone instead.
+        if (text.empty() || text == setting_to_text(loaded)) {
+            continue;
+        }
+        changes[to_json_pointer(key)] = text_to_setting(text, loaded);
+        if (std::ranges::find(VIDEO_CUTTING_KEYS, key) != VIDEO_CUTTING_KEYS.end()) {
+            cuts_video = true;
+        }
+    }
+    return changes;
 }
 
 void ControlPanel::on_ready() {
@@ -570,6 +648,164 @@ void ControlPanel::on_ready() {
         };
         apfpv_no_packet_timer_->on_timeout.connect(no_packet_callback);
 
+        // Drone settings
+        {
+            auto scroll_container = std::make_shared<vecgui::ScrollContainer>();
+            scroll_container->enable_hscroll(false);
+            scroll_container->container_sizing.flag_v = vecgui::ContainerSizingFlag::Fill;
+            top_vbox->add_child(scroll_container);
+
+            auto masked_settings = std::make_shared<vecgui::Container>();
+            masked_settings->container_sizing.flag_h = vecgui::ContainerSizingFlag::Fill;
+            scroll_container->add_child(masked_settings);
+
+            auto vbox = std::make_shared<vecgui::VBoxContainer>();
+            vbox->set_separation(8);
+            masked_settings->add_child(vbox);
+
+            auto title_label = std::make_shared<vecgui::Label>();
+            title_label->set_text(get_context()->translation_server->get_translation("drone settings"));
+            vbox->add_child(title_label);
+
+            drone_settings_status_label_ = std::make_shared<vecgui::Label>();
+            drone_settings_status_label_->set_text("");
+            drone_settings_status_label_->set_word_wrap(true);
+            drone_settings_status_label_->container_sizing.flag_h = vecgui::ContainerSizingFlag::Fill;
+            vbox->add_child(drone_settings_status_label_);
+
+            auto settings_grid = std::make_shared<vecgui::GridContainer>();
+            settings_grid->set_column_limit(2);
+            settings_grid->set_separation(8);
+            settings_grid->container_sizing.flag_h = vecgui::ContainerSizingFlag::Fill;
+            vbox->add_child(settings_grid);
+
+            for (auto key : DRONE_SETTING_KEYS) {
+                auto hbox_container = std::make_shared<vecgui::HBoxContainer>();
+                hbox_container->set_custom_minimum_size({0, button_height});
+                hbox_container->set_separation(8);
+                hbox_container->container_sizing.flag_h = vecgui::ContainerSizingFlag::Fill;
+                settings_grid->add_child(hbox_container);
+
+                auto label = std::make_shared<vecgui::Label>();
+                label->set_text(key);
+                hbox_container->add_child(label);
+
+                auto edit = std::make_shared<vecgui::TextEdit>();
+                edit->set_custom_minimum_size({0, button_height});
+                edit->container_sizing.flag_h = vecgui::ContainerSizingFlag::Fill;
+                hbox_container->add_child(edit);
+
+                drone_setting_edits_.push_back(edit);
+                drone_settings_loaded_[key] = nullptr;
+            }
+
+            drone_settings_save_button_ = std::make_shared<vecgui::Button>();
+            drone_settings_save_button_->set_custom_minimum_size({0, button_height});
+            drone_settings_save_button_->container_sizing.flag_h = vecgui::ContainerSizingFlag::Fill;
+            drone_settings_save_button_->set_text(get_context()->translation_server->get_translation("save"));
+            vbox->add_child(drone_settings_save_button_);
+
+            drone_settings_confirm_box_ = std::make_shared<vecgui::VBoxContainer>();
+            drone_settings_confirm_box_->set_separation(8);
+            drone_settings_confirm_box_->container_sizing.flag_h = vecgui::ContainerSizingFlag::Fill;
+            drone_settings_confirm_box_->hide();
+            vbox->add_child(drone_settings_confirm_box_);
+
+            auto warning_label = std::make_shared<vecgui::Label>();
+            warning_label->set_word_wrap(true);
+            warning_label->container_sizing.flag_h = vecgui::ContainerSizingFlag::Fill;
+            warning_label->set_text(get_context()->translation_server->get_translation("drone settings cut video"));
+            drone_settings_confirm_box_->add_child(warning_label);
+
+            auto confirm_hbox = std::make_shared<vecgui::HBoxContainer>();
+            confirm_hbox->set_separation(8);
+            confirm_hbox->container_sizing.flag_h = vecgui::ContainerSizingFlag::Fill;
+            drone_settings_confirm_box_->add_child(confirm_hbox);
+
+            auto confirm_button = std::make_shared<vecgui::Button>();
+            confirm_button->set_custom_minimum_size({0, button_height});
+            confirm_button->container_sizing.flag_h = vecgui::ContainerSizingFlag::Fill;
+            confirm_button->set_text(get_context()->translation_server->get_translation("save anyway"));
+            confirm_button->theme_override_normal = vecgui::StyleBox();
+            confirm_button->theme_override_normal.value().bg_color = RED;
+            confirm_hbox->add_child(confirm_button);
+
+            auto cancel_button = std::make_shared<vecgui::Button>();
+            cancel_button->set_custom_minimum_size({0, button_height});
+            cancel_button->container_sizing.flag_h = vecgui::ContainerSizingFlag::Fill;
+            cancel_button->set_text(get_context()->translation_server->get_translation("cancel"));
+            confirm_hbox->add_child(cancel_button);
+
+            auto write_changes = [this](const nlohmann::json &changes) {
+                drone_settings_status_label_->set_text(get_context()->translation_server->get_translation("saving"));
+                GuiInterface::MajesticWriteConfig(changes);
+            };
+
+            auto save_callback = [this, write_changes] {
+                bool cuts_video = false;
+                auto changes = collect_drone_setting_changes(cuts_video);
+                if (changes.empty()) {
+                    GuiInterface::Instance().ShowTip("drone settings unchanged", false);
+                    return;
+                }
+                if (cuts_video) {
+                    pending_drone_changes_ = changes;
+                    drone_settings_save_button_->hide();
+                    drone_settings_confirm_box_->show();
+                    return;
+                }
+                write_changes(changes);
+            };
+            drone_settings_save_button_->on_triggered.connect(save_callback);
+
+            auto confirm_callback = [this, write_changes] {
+                drone_settings_confirm_box_->hide();
+                drone_settings_save_button_->show();
+                write_changes(pending_drone_changes_);
+            };
+            confirm_button->on_triggered.connect(confirm_callback);
+
+            auto cancel_callback = [this] {
+                drone_settings_confirm_box_->hide();
+                drone_settings_save_button_->show();
+            };
+            cancel_button->on_triggered.connect(cancel_callback);
+
+            drone_settings_mask_ = std::make_shared<vecgui::Panel>();
+            drone_settings_mask_->theme_override_bg_ = new_theme;
+            masked_settings->add_child(drone_settings_mask_);
+
+            auto on_config = [this](bool ok, std::string error, nlohmann::json config) {
+                auto translation_server = get_context()->translation_server;
+                if (!ok) {
+                    drone_settings_status_label_->set_text(
+                        translation_server->get_translation("drone settings read failed") + ": " + error);
+                    return;
+                }
+                show_drone_settings(config);
+                drone_settings_status_label_->set_text(translation_server->get_translation("drone settings loaded"));
+            };
+            GuiInterface::Instance().on_majestic_config.connect(on_config);
+
+            auto on_write = [this](bool ok, std::string error, std::vector<std::string> mismatched_keys) {
+                auto translation_server = get_context()->translation_server;
+                if (!ok) {
+                    std::string text = translation_server->get_translation("drone settings save failed") + ": " + error;
+                    for (const auto &key : mismatched_keys) {
+                        text += " " + key;
+                    }
+                    drone_settings_status_label_->set_text(text);
+                    GuiInterface::Instance().ShowTip("drone settings save failed", true);
+                } else {
+                    drone_settings_status_label_->set_text(translation_server->get_translation("drone settings saved"));
+                    GuiInterface::Instance().ShowTip("drone settings saved", false);
+                }
+                // Refresh the baseline so the next save compares against what the drone holds.
+                GuiInterface::MajesticReadConfig();
+            };
+            GuiInterface::Instance().on_majestic_write.connect(on_write);
+        }
+
         {
             apfpv_play_button_ = std::make_shared<vecgui::Button>();
             apfpv_play_button_->set_custom_minimum_size({0, 48});
@@ -598,17 +834,23 @@ void ControlPanel::on_ready() {
                         GuiInterface::MajesticConnect(ini[APFPV_DRONE_ADDRESS],
                                                       ini[APFPV_MAJESTIC_USER],
                                                       ini[APFPV_MAJESTIC_PASSWORD]);
+                        drone_settings_status_label_->set_text(
+                            get_context()->translation_server->get_translation("loading"));
+                        drone_settings_mask_->hide();
+                        GuiInterface::MajesticReadConfig();
                         apfpv_no_packet_timer_->start_timer(3);
                     }
                 } else {
                     apfpv_no_packet_timer_->stop();
                     GuiInterface::StopApfpv();
+                    drone_settings_confirm_box_->hide();
+                    drone_settings_save_button_->show();
+                    drone_settings_mask_->show();
                 }
 
                 update_apfpv_start_button_looking(!start);
             };
             apfpv_play_button_->on_triggered.connect(callback);
-            apfpv_play_button_->container_sizing.flag_v = vecgui::ContainerSizingFlag::ShrinkEnd;
             top_vbox->add_child(apfpv_play_button_);
         }
     }
