@@ -31,6 +31,16 @@ public:
     std::shared_ptr<vecgui::Button> play_button_;
     std::shared_ptr<vecgui::GridContainer> channel_grid_;
 
+    std::shared_ptr<vecgui::Button> apfpv_play_button_;
+    std::shared_ptr<vecgui::Panel> apfpv_item_mask_;
+    std::shared_ptr<vecgui::TextEdit> apfpv_port_edit_;
+    std::shared_ptr<vecgui::MenuButton> apfpv_codec_button_;
+    std::shared_ptr<vecgui::TextEdit> apfpv_drone_address_edit_;
+    std::shared_ptr<vecgui::TextEdit> apfpv_user_edit_;
+    std::shared_ptr<vecgui::TextEdit> apfpv_password_edit_;
+    /// Fires once after start to warn when no packets arrived.
+    std::shared_ptr<vecgui::Timer> apfpv_no_packet_timer_;
+
     std::shared_ptr<vecgui::Button> play_port_button_;
     std::shared_ptr<vecgui::TextEdit> local_listener_port_edit_;
     std::shared_ptr<vecgui::VBoxContainer> udp_blockable_container_;
@@ -46,6 +56,8 @@ public:
     void update_start_button_looking(std::shared_ptr<vecgui::Button> play_button, bool start_status) const;
 
     void update_adapter_start_button_looking(bool start_status) const;
+
+    void update_apfpv_start_button_looking(bool start_status) const;
 
     void on_ready() override;
 

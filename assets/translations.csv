@@ -46,6 +46,12 @@ codec,Codec,编码
 dark mode,Dark mode,黑暗模式
 default,Default,默认
 packet loss,Packet loss,丢包
+jitter,Jitter,抖动
+apfpv,APFPV,APFPV
+drone address,Drone address,无人机地址
+majestic user,Majestic user,Majestic 用户
+majestic password,Majestic password,Majestic 密码
+apfpv no packets,"No video on this UDP port. Check that the drone is connected and the firewall allows inbound UDP.","此 UDP 端口没有收到视频。请检查无人机连接以及防火墙是否允许 UDP 入站。"
 restart app to take effect,Restart app to take effect,重启应用生效
 codec backend,Codec backend,编解码后端
 render backend,Render backend,渲染后端

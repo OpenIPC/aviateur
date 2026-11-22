@@ -212,37 +212,44 @@ void PlayerRect::on_ready() {
     fec_label_ = std::make_shared<vecgui::Label>();
     label_container_->add_child(fec_label_);
     fec_label_->set_font_size(HUD_LABEL_FONT_SIZE);
+    jitter_label_ = std::make_shared<vecgui::Label>();
+    label_container_->add_child(jitter_label_);
+    jitter_label_->set_font_size(HUD_LABEL_FONT_SIZE);
 
     rx_status_update_timer = std::make_shared<vecgui::Timer>();
     add_child(rx_status_update_timer);
 
     auto callback = [this] {
-        if (GuiInterface::Instance().link_) {
-            auto link_score = GuiInterface::Instance().link_->get_link_score();
+        const auto link = GuiInterface::Instance().GetActiveLink();
 
-            for (int j = 0; j != ANTENNA_COUNT; ++j) {
-                link_score_bars_[j]->set_value(link_score[j]);
+        if (link) {
+            auto link_score = link->get_link_score();
+
+            for (size_t j = 0; j != link_score_bars_.size(); ++j) {
+                link_score_bars_[j]->set_visibility(j < link_score.size());
+                if (j < link_score.size()) {
+                    link_score_bars_[j]->set_value(link_score[j]);
+                }
             }
-        }
 
-        if (GuiInterface::Instance().is_using_wifi) {
             pl_label_->set_visibility(true);
-            fec_label_->set_visibility(false);
-
-            int min_loss = std::numeric_limits<int>::max();
-            if (GuiInterface::Instance().link_) {
-                min_loss = std::min(min_loss, GuiInterface::Instance().link_->get_packet_loss());
-            }
             pl_label_->set_text(get_context()->translation_server->get_translation("packet loss") + ": " +
-                                std::to_string(min_loss));
+                                std::to_string(link->get_packet_loss()));
 
-            if (GuiInterface::Instance().alink_enabled_) {
-                fec_label_->set_visibility(true);
-                fec_label_->set_text("FEC: " + std::to_string(GuiInterface::Instance().drone_fec_level_));
+            const auto jitter_ms = link->get_jitter_ms();
+            jitter_label_->set_visibility(jitter_ms.has_value());
+            if (jitter_ms.has_value()) {
+                jitter_label_->set_text(get_context()->translation_server->get_translation("jitter") + ": " +
+                                        std::format("{:.1f}", *jitter_ms) + " ms");
             }
+
+            // FEC level comes from the wfb-ng adaptive link only.
+            fec_label_->set_visibility(GuiInterface::Instance().link_ && GuiInterface::Instance().alink_enabled_);
+            fec_label_->set_text("FEC: " + std::to_string(GuiInterface::Instance().drone_fec_level_));
         } else {
             pl_label_->set_visibility(false);
             fec_label_->set_visibility(false);
+            jitter_label_->set_visibility(false);
         }
 
         rx_status_update_timer->start_timer(0.1);

@@ -9,13 +9,14 @@
 #include <thread>
 
 #include "rtp_stream_stats.h"
+#include "video_link.h"
 
 constexpr int APFPV_DEFAULT_PORT = 5600;
 constexpr auto APFPV_MULTICAST_GROUP = "224.0.0.1";
 
 /// Receive APFPV video over the OS network stack and relay it to the player over loopback.
 /// The drone sends plain RTP over UDP, either to multicast 224.0.0.1 or unicast to this host.
-class ApfpvLink {
+class ApfpvLink : public VideoLink {
 public:
     struct Callbacks {
         /// Called on the relay thread when the codec of a new stream is known (also after an SSRC change).
@@ -35,8 +36,13 @@ public:
     void stop();
 
     /// Packets lost in the last 1 s window.
-    int get_packet_loss() const {
+    int get_packet_loss() const override {
         return packets_lost_;
+    }
+
+    /// No signal data yet. The nl80211 monitor (C3) fills this.
+    std::vector<int> get_link_score() const override {
+        return {};
     }
 
     /// Packets received late or out of order in the last 1 s window.
@@ -50,8 +56,8 @@ public:
     }
 
     /// RFC 3550 interarrival jitter.
-    double get_jitter_ms() const {
-        return jitter_ms_;
+    std::optional<double> get_jitter_ms() const override {
+        return jitter_ms_.load();
     }
 
     /// Source IP of the last valid RTP packet. Empty until one arrives.

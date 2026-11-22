@@ -36,6 +36,11 @@ int main() {
 
     app->main_loop();
 
+    // Stop links while the GUI and libusb are alive. Otherwise the GuiInterface static destructor stops them after
+    // both are torn down, and their log/stream callbacks reach freed objects.
+    GuiInterface::StopApfpv();
+    GuiInterface::Stop();
+
     GuiInterface::SaveConfig();
 
     app.reset();

@@ -753,8 +753,8 @@ void WfbngLink::handle_80211_frame(const Packet &packet) {
     }
 }
 
-std::array<int, ANTENNA_COUNT> WfbngLink::get_link_score() const {
-    return link_score_;
+std::vector<int> WfbngLink::get_link_score() const {
+    return {link_score_.begin(), link_score_.end()};
 }
 
 int WfbngLink::get_packet_loss() const {

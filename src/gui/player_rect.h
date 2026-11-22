@@ -49,6 +49,8 @@ public:
 
     std::shared_ptr<vecgui::Label> fec_label_;
 
+    std::shared_ptr<vecgui::Label> jitter_label_;
+
     std::vector<std::shared_ptr<SignalBar>> link_score_bars_;
 
     std::shared_ptr<vecgui::Label> video_info_label_;

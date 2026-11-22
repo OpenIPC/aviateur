@@ -11,6 +11,7 @@
 
 #include "net_compat.h"
 #include "signal_quality.h"
+#include "video_link.h"
 
 #if defined(_WIN32) || defined(__APPLE__)
     #ifdef _WIN32
@@ -52,7 +53,7 @@ constexpr int ANTENNA_COUNT = 2;
 constexpr uint32_t DEFAULT_LINK_ID = 7669206;
 
 /// Receive packets from a Wi-Fi adapter.
-class WfbngLink {
+class WfbngLink : public VideoLink {
 public:
     WfbngLink();
     ~WfbngLink();
@@ -82,9 +83,13 @@ public:
     /// Process a 802.11 frame.
     void handle_80211_frame(const Packet &packet);
 
-    std::array<int, ANTENNA_COUNT> get_link_score() const;
+    std::vector<int> get_link_score() const override;
 
-    int get_packet_loss() const;
+    int get_packet_loss() const override;
+
+    std::optional<double> get_jitter_ms() const override {
+        return std::nullopt;
+    }
 
 protected:
     libusb_context *ctx{};
