@@ -21,6 +21,7 @@
 #endif
 
 #include "gui/update_checker.h"
+#include "majestic/majestic_client.h"
 #include "wifi/wfbng_link.h"
 
 #define CONFIG_FILE "config.ini"
@@ -408,6 +409,49 @@ public:
         }
     }
 
+    /// Creates the Majestic client used by later reads and writes. Replaces any previous client.
+    static void MajesticConnect(const std::string &host, const std::string &user, const std::string &password) {
+        MajesticClient::Options options;
+        options.host = host;
+        options.user = user;
+        options.password = password;
+        Instance().majestic_client_ = std::make_shared<MajesticClient>(options);
+    }
+
+    /// Reads the drone config on a worker thread. Result arrives via on_majestic_config.
+    static void MajesticReadConfig() {
+        auto client = Instance().majestic_client_;
+        if (!client) {
+            return;
+        }
+        std::thread([client] {
+            auto result = client->read_config();
+            if (!result.ok) {
+                Instance().PutLog(LogLevel::Error, result.error);
+            }
+            Instance().EmitMajesticConfig(result.ok, result.error, result.config);
+        }).detach();
+    }
+
+    /// Writes changed keys on a worker thread. Result arrives via on_majestic_write.
+    static void MajesticWriteConfig(const nlohmann::json &changes) {
+        auto client = Instance().majestic_client_;
+        if (!client) {
+            return;
+        }
+        std::thread([client, changes] {
+            bool was_legacy = client->is_legacy();
+            auto result = client->write_config(changes);
+            if (!was_legacy && client->is_legacy()) {
+                Instance().PutLog(LogLevel::Warn, "Majestic has no config API, using legacy mj-settings.cgi");
+            }
+            if (!result.ok) {
+                Instance().PutLog(LogLevel::Error, result.error);
+            }
+            Instance().EmitMajesticWrite(result.ok, result.error, result.mismatched_keys);
+        }).detach();
+    }
+
     static std::string BuildSdp(const std::string &codec, int payloadType, int port) {
         std::stringstream sdp;
         sdp << "v=0\n";
@@ -557,6 +601,8 @@ public:
 
     bool use_vulkan_ = false;
 
+    std::shared_ptr<MajesticClient> majestic_client_;
+
     // Signals.
     vecgui::Signal<LogLevel, std::string> on_log;
     vecgui::Signal<std::string, bool> on_tip;
@@ -568,6 +614,9 @@ public:
     vecgui::Signal<uint64_t> on_bitrate_update;
     vecgui::Signal<uint32_t, uint32_t, float, std::string> on_decoder_ready;
     vecgui::Signal<> on_url_stream_should_stop;
+
+    vecgui::Signal<bool, std::string, nlohmann::json> on_majestic_config;
+    vecgui::Signal<bool, std::string, std::vector<std::string>> on_majestic_write;
 
     void EmitLog(LogLevel level, std::string msg) const {
         on_log.emit(level, std::move(msg));
@@ -603,6 +652,14 @@ public:
 
     void EmitDecoderReady(uint32_t width, uint32_t height, float videoFps, std::string decoder_name) const {
         on_decoder_ready.emit(width, height, videoFps, std::move(decoder_name));
+    }
+
+    void EmitMajesticConfig(bool ok, std::string error, nlohmann::json config) const {
+        on_majestic_config.emit(ok, std::move(error), std::move(config));
+    }
+
+    void EmitMajesticWrite(bool ok, std::string error, std::vector<std::string> mismatched_keys) const {
+        on_majestic_write.emit(ok, std::move(error), std::move(mismatched_keys));
     }
 
     void EmitUrlStreamShouldStop() const {
