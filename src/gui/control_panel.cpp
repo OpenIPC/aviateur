@@ -568,7 +568,7 @@ void ControlPanel::on_ready() {
         auto grid = std::make_shared<vecgui::GridContainer>();
         grid->set_column_limit(2);
         grid->set_separation(8);
-        grid->container_sizing.flag_v = vecgui::ContainerSizingFlag::ShrinkStart;
+        grid->set_container_sizing_v(vecgui::ContainerSizingFlag::ShrinkStart);
         masked_container->add_child(grid);
 
         apfpv_item_mask_ = std::make_shared<vecgui::Panel>();
@@ -585,7 +585,7 @@ void ControlPanel::on_ready() {
             auto hbox_container = std::make_shared<vecgui::HBoxContainer>();
             hbox_container->set_custom_minimum_size({0, button_height});
             hbox_container->set_separation(8);
-            hbox_container->container_sizing.flag_h = vecgui::ContainerSizingFlag::Fill;
+            hbox_container->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
             grid->add_child(hbox_container);
 
             auto label = std::make_shared<vecgui::Label>();
@@ -594,7 +594,7 @@ void ControlPanel::on_ready() {
 
             auto edit = std::make_shared<vecgui::TextEdit>();
             edit->set_custom_minimum_size({0, button_height});
-            edit->container_sizing.flag_h = vecgui::ContainerSizingFlag::Fill;
+            edit->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
             edit->set_text(value);
             hbox_container->add_child(edit);
             return edit;
@@ -607,7 +607,7 @@ void ControlPanel::on_ready() {
             auto hbox_container = std::make_shared<vecgui::HBoxContainer>();
             hbox_container->set_custom_minimum_size({0, button_height});
             hbox_container->set_separation(8);
-            hbox_container->container_sizing.flag_h = vecgui::ContainerSizingFlag::Fill;
+            hbox_container->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
             grid->add_child(hbox_container);
 
             auto label = std::make_shared<vecgui::Label>();
@@ -615,7 +615,7 @@ void ControlPanel::on_ready() {
             hbox_container->add_child(label);
 
             apfpv_codec_button_ = std::make_shared<vecgui::MenuButton>();
-            apfpv_codec_button_->container_sizing.flag_h = vecgui::ContainerSizingFlag::Fill;
+            apfpv_codec_button_->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
             hbox_container->add_child(apfpv_codec_button_);
 
             auto menu = apfpv_codec_button_->get_popup_menu().lock();
@@ -652,11 +652,11 @@ void ControlPanel::on_ready() {
         {
             auto scroll_container = std::make_shared<vecgui::ScrollContainer>();
             scroll_container->enable_hscroll(false);
-            scroll_container->container_sizing.flag_v = vecgui::ContainerSizingFlag::Fill;
+            scroll_container->set_container_sizing_v(vecgui::ContainerSizingFlag::Fill);
             top_vbox->add_child(scroll_container);
 
             auto masked_settings = std::make_shared<vecgui::Container>();
-            masked_settings->container_sizing.flag_h = vecgui::ContainerSizingFlag::Fill;
+            masked_settings->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
             scroll_container->add_child(masked_settings);
 
             auto vbox = std::make_shared<vecgui::VBoxContainer>();
@@ -670,20 +670,20 @@ void ControlPanel::on_ready() {
             drone_settings_status_label_ = std::make_shared<vecgui::Label>();
             drone_settings_status_label_->set_text("");
             drone_settings_status_label_->set_word_wrap(true);
-            drone_settings_status_label_->container_sizing.flag_h = vecgui::ContainerSizingFlag::Fill;
+            drone_settings_status_label_->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
             vbox->add_child(drone_settings_status_label_);
 
             auto settings_grid = std::make_shared<vecgui::GridContainer>();
             settings_grid->set_column_limit(2);
             settings_grid->set_separation(8);
-            settings_grid->container_sizing.flag_h = vecgui::ContainerSizingFlag::Fill;
+            settings_grid->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
             vbox->add_child(settings_grid);
 
             for (auto key : DRONE_SETTING_KEYS) {
                 auto hbox_container = std::make_shared<vecgui::HBoxContainer>();
                 hbox_container->set_custom_minimum_size({0, button_height});
                 hbox_container->set_separation(8);
-                hbox_container->container_sizing.flag_h = vecgui::ContainerSizingFlag::Fill;
+                hbox_container->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
                 settings_grid->add_child(hbox_container);
 
                 auto label = std::make_shared<vecgui::Label>();
@@ -692,7 +692,7 @@ void ControlPanel::on_ready() {
 
                 auto edit = std::make_shared<vecgui::TextEdit>();
                 edit->set_custom_minimum_size({0, button_height});
-                edit->container_sizing.flag_h = vecgui::ContainerSizingFlag::Fill;
+                edit->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
                 hbox_container->add_child(edit);
 
                 drone_setting_edits_.push_back(edit);
@@ -701,30 +701,30 @@ void ControlPanel::on_ready() {
 
             drone_settings_save_button_ = std::make_shared<vecgui::Button>();
             drone_settings_save_button_->set_custom_minimum_size({0, button_height});
-            drone_settings_save_button_->container_sizing.flag_h = vecgui::ContainerSizingFlag::Fill;
+            drone_settings_save_button_->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
             drone_settings_save_button_->set_text(get_context()->translation_server->get_translation("save"));
             vbox->add_child(drone_settings_save_button_);
 
             drone_settings_confirm_box_ = std::make_shared<vecgui::VBoxContainer>();
             drone_settings_confirm_box_->set_separation(8);
-            drone_settings_confirm_box_->container_sizing.flag_h = vecgui::ContainerSizingFlag::Fill;
+            drone_settings_confirm_box_->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
             drone_settings_confirm_box_->hide();
             vbox->add_child(drone_settings_confirm_box_);
 
             auto warning_label = std::make_shared<vecgui::Label>();
             warning_label->set_word_wrap(true);
-            warning_label->container_sizing.flag_h = vecgui::ContainerSizingFlag::Fill;
+            warning_label->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
             warning_label->set_text(get_context()->translation_server->get_translation("drone settings cut video"));
             drone_settings_confirm_box_->add_child(warning_label);
 
             auto confirm_hbox = std::make_shared<vecgui::HBoxContainer>();
             confirm_hbox->set_separation(8);
-            confirm_hbox->container_sizing.flag_h = vecgui::ContainerSizingFlag::Fill;
+            confirm_hbox->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
             drone_settings_confirm_box_->add_child(confirm_hbox);
 
             auto confirm_button = std::make_shared<vecgui::Button>();
             confirm_button->set_custom_minimum_size({0, button_height});
-            confirm_button->container_sizing.flag_h = vecgui::ContainerSizingFlag::Fill;
+            confirm_button->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
             confirm_button->set_text(get_context()->translation_server->get_translation("save anyway"));
             confirm_button->theme_override_normal = vecgui::StyleBox();
             confirm_button->theme_override_normal.value().bg_color = RED;
@@ -732,7 +732,7 @@ void ControlPanel::on_ready() {
 
             auto cancel_button = std::make_shared<vecgui::Button>();
             cancel_button->set_custom_minimum_size({0, button_height});
-            cancel_button->container_sizing.flag_h = vecgui::ContainerSizingFlag::Fill;
+            cancel_button->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
             cancel_button->set_text(get_context()->translation_server->get_translation("cancel"));
             confirm_hbox->add_child(cancel_button);
 
@@ -809,7 +809,7 @@ void ControlPanel::on_ready() {
         {
             apfpv_play_button_ = std::make_shared<vecgui::Button>();
             apfpv_play_button_->set_custom_minimum_size({0, 48});
-            apfpv_play_button_->container_sizing.flag_h = vecgui::ContainerSizingFlag::Fill;
+            apfpv_play_button_->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
             update_apfpv_start_button_looking(true);
 
             auto callback = [this] {
