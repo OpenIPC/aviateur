@@ -127,10 +127,10 @@ void PlayerRect::on_ready() {
     add_child(tip_label_);
 
     hud_container_ = std::make_shared<vecgui::VBoxContainer>();
-    add_child(hud_container_);
     hud_container_->set_anchor_flag(vecgui::AnchorFlag::BottomWide);
     hud_container_->set_visibility(false);
     hud_container_->set_separation(2);
+    add_child(hud_container_);
 
     {
         auto lq_container = std::make_shared<vecgui::HBoxContainer>();
@@ -156,15 +156,22 @@ void PlayerRect::on_ready() {
         }
     }
 
+    // Adapt to windows' rounded corners
+    auto margin_con = std::make_shared<vecgui::MarginContainer>();
+    margin_con->set_margin({16, 0, 16, 0});
+    hud_container_->add_child(margin_con);
+    {
+        vecgui::StyleBox box;
+        box.bg_color =
+            GuiInterface::Instance().dark_mode_ ? vecgui::ColorU(27, 27, 27, 100) : vecgui::ColorU(228, 228, 228, 100);
+        box.border_width = 0;
+        box.corner_radius = 0;
+        margin_con->theme_override_bg = box;
+    }
+
     auto label_container_ = std::make_shared<vecgui::HBoxContainer>();
-    hud_container_->add_child(label_container_);
-    vecgui::StyleBox box;
-    box.bg_color =
-        GuiInterface::Instance().dark_mode_ ? vecgui::ColorU(27, 27, 27, 100) : vecgui::ColorU(228, 228, 228, 100);
-    box.border_width = 0;
-    box.corner_radius = 0;
-    label_container_->theme_override_bg = box;
     label_container_->set_separation(16);
+    margin_con->add_child(label_container_);
 
     {
         video_info_label_ = std::make_shared<vecgui::Label>();
