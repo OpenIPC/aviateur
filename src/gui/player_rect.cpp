@@ -74,9 +74,7 @@ void PlayerRect::on_ready() {
     add_child(show_hide_button);
     show_hide_button->set_anchor_flag(vecgui::AnchorFlag::FullRect);
     show_hide_button->set_text("");
-    show_hide_button->theme_override_normal = vecgui::StyleBox::from_empty();
-    show_hide_button->theme_override_hovered = vecgui::StyleBox::from_empty();
-    show_hide_button->theme_override_pressed = vecgui::StyleBox::from_empty();
+    show_hide_button->set_flat(true);
 
     auto control_panel = std::make_shared<ControlPanel>();
     control_panel->set_anchor_flag(vecgui::AnchorFlag::Center);

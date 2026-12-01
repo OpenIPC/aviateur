@@ -28,8 +28,6 @@ void ControlPanel::update_dongle_list(const std::shared_ptr<vecgui::MenuButton> 
 }
 
 void ControlPanel::update_adapter_start_button_looking(bool start_status) const {
-    // tab_container_->set_tab_disabled(!start_status);
-
     play_button_->theme_override_normal = vecgui::StyleBox();
     play_button_->theme_override_pressed = vecgui::StyleBox();
 
@@ -39,18 +37,16 @@ void ControlPanel::update_adapter_start_button_looking(bool start_status) const 
         play_button_->theme_override_normal.value().bg_color = RED;
         play_button_->theme_override_pressed.value().bg_color = RED;
         play_button_->set_text(context->translation_server->get_translation("stop") + " (F5)");
-        item_mask_->show();
     } else {
         play_button_->theme_override_normal.value().bg_color = GREEN;
         play_button_->theme_override_pressed.value().bg_color = GREEN;
         play_button_->set_text(context->translation_server->get_translation("start") + " (F5)");
-        item_mask_->hide();
     }
+
+    channel_grid_->set_input_enabled(start_status);
 }
 
 void ControlPanel::update_url_start_button_looking(bool start_status) const {
-    // tab_container_->set_tab_disabled(!start_status);
-
     play_port_button_->theme_override_normal = vecgui::StyleBox();
     play_port_button_->theme_override_pressed = vecgui::StyleBox();
 
@@ -63,6 +59,8 @@ void ControlPanel::update_url_start_button_looking(bool start_status) const {
         play_port_button_->theme_override_pressed.value().bg_color = GREEN;
         play_port_button_->set_text(get_context()->translation_server->get_translation("start") + " (F5)");
     }
+
+    udp_blockable_container_->set_input_enabled(start_status);
 }
 
 void ControlPanel::on_ready() {
@@ -105,28 +103,18 @@ void ControlPanel::on_ready() {
         auto masked_container = std::make_shared<vecgui::Container>();
         top_vbox->add_child(masked_container);
 
-        auto grid = std::make_shared<vecgui::GridContainer>();
-        grid->set_column_limit(2);
-        grid->set_separation(8);
-        grid->set_container_sizing_v(vecgui::ContainerSizingFlag::ShrinkStart);
-        masked_container->add_child(grid);
-
-        item_mask_ = std::make_shared<vecgui::Panel>();
-        vecgui::StyleBox new_theme;
-        new_theme.bg_color = vecgui::ColorU(0, 0, 0, 150);
-        new_theme.border_width = 0;
-        new_theme.corner_radius = 0;
-        new_theme.border_color = vecgui::ColorU(0, 0, 0);
-        item_mask_->theme_override_bg_ = new_theme;
-        masked_container->add_child(item_mask_);
-        item_mask_->hide();
+        channel_grid_ = std::make_shared<vecgui::GridContainer>();
+        channel_grid_->set_column_limit(2);
+        channel_grid_->set_separation(8);
+        channel_grid_->set_container_sizing_v(vecgui::ContainerSizingFlag::ShrinkStart);
+        masked_container->add_child(channel_grid_);
 
         {
             auto hbox_container = std::make_shared<vecgui::HBoxContainer>();
             hbox_container->set_custom_minimum_size({0, button_height});
             hbox_container->set_separation(8);
             hbox_container->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
-            grid->add_child(hbox_container);
+            channel_grid_->add_child(hbox_container);
 
             auto label = std::make_shared<vecgui::Label>();
             label->set_text(get_context()->translation_server->get_translation("device"));
@@ -162,7 +150,7 @@ void ControlPanel::on_ready() {
             auto hbox_container = std::make_shared<vecgui::HBoxContainer>();
             hbox_container->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
             hbox_container->set_custom_minimum_size({0, button_height});
-            grid->add_child(hbox_container);
+            channel_grid_->add_child(hbox_container);
 
             auto label = std::make_shared<vecgui::Label>();
             label->set_text(get_context()->translation_server->get_translation("channel"));
@@ -199,7 +187,7 @@ void ControlPanel::on_ready() {
         {
             auto hbox_container = std::make_shared<vecgui::HBoxContainer>();
             hbox_container->set_custom_minimum_size({0, button_height});
-            grid->add_child(hbox_container);
+            channel_grid_->add_child(hbox_container);
 
             auto label = std::make_shared<vecgui::Label>();
             label->set_text(get_context()->translation_server->get_translation("channel width"));
@@ -240,7 +228,7 @@ void ControlPanel::on_ready() {
             hbox_container->set_custom_minimum_size({0, button_height});
             hbox_container->set_separation(8);
             hbox_container->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
-            grid->add_child(hbox_container);
+            channel_grid_->add_child(hbox_container);
 
             auto label = std::make_shared<vecgui::Label>();
             label->set_text(get_context()->translation_server->get_translation("link id"));
@@ -271,7 +259,7 @@ void ControlPanel::on_ready() {
         {
             auto hbox_container = std::make_shared<vecgui::HBoxContainer>();
             hbox_container->set_custom_minimum_size({0, button_height});
-            grid->add_child(hbox_container);
+            channel_grid_->add_child(hbox_container);
 
             auto label = std::make_shared<vecgui::Label>();
             label->set_text(get_context()->translation_server->get_translation("key"));
@@ -320,7 +308,7 @@ void ControlPanel::on_ready() {
             forward_con->set_title(get_context()->translation_server->get_translation("forward"));
             forward_con->set_collapse(true);
             forward_con->set_color(vecgui::ColorU(147, 115, 165));
-            grid->add_child(forward_con);
+            channel_grid_->add_child(forward_con);
 
             auto vbox_container = std::make_shared<vecgui::VBoxContainer>();
             forward_con->add_child(vbox_container);
@@ -501,21 +489,11 @@ void ControlPanel::on_ready() {
         con->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
         grid->add_child(con);
 
-        auto vbox_blockable = std::make_shared<vecgui::VBoxContainer>();
-        con->add_child(vbox_blockable);
-
-        udp_prop_block_ = std::make_shared<vecgui::Panel>();
-        vecgui::StyleBox new_theme;
-        new_theme.bg_color = vecgui::ColorU(0, 0, 0, 150);
-        new_theme.border_width = 0;
-        new_theme.corner_radius = 0;
-        new_theme.border_color = vecgui::ColorU(0, 0, 0);
-        udp_prop_block_->theme_override_bg_ = new_theme;
-        udp_prop_block_->set_visibility(false);
-        con->add_child(udp_prop_block_);
+        udp_blockable_container_ = std::make_shared<vecgui::VBoxContainer>();
+        con->add_child(udp_blockable_container_);
 
         auto hbox_container = std::make_shared<vecgui::HBoxContainer>();
-        vbox_blockable->add_child(hbox_container);
+        udp_blockable_container_->add_child(hbox_container);
 
         auto label = std::make_shared<vecgui::Label>();
         label->set_text(get_context()->translation_server->get_translation("port"));
@@ -531,7 +509,7 @@ void ControlPanel::on_ready() {
         {
             auto hbox_container = std::make_shared<vecgui::HBoxContainer>();
             hbox_container->set_separation(8);
-            vbox_blockable->add_child(hbox_container);
+            udp_blockable_container_->add_child(hbox_container);
 
             auto label = std::make_shared<vecgui::Label>();
             label->set_text(get_context()->translation_server->get_translation("codec"));
@@ -585,12 +563,8 @@ void ControlPanel::on_ready() {
                                                              GuiInterface::Instance().rtp_codec_);
 
                     GuiInterface::Instance().ini_[CONFIG_LOCALHOST][CONFIG_LOCALHOST_PORT] = port;
-
-                    udp_prop_block_->set_visibility(true);
                 } else {
                     GuiInterface::Instance().EmitUrlStreamShouldStop();
-
-                    udp_prop_block_->set_visibility(false);
                 }
 
                 update_url_start_button_looking(!start);
