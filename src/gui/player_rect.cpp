@@ -75,6 +75,7 @@ void PlayerRect::on_ready() {
     show_hide_button->set_anchor_flag(vecgui::AnchorFlag::FullRect);
     show_hide_button->set_text("");
     show_hide_button->set_flat(true);
+    show_hide_button->set_focus_mode(vecgui::FocusMode::None);
 
     auto control_panel = std::make_shared<ControlPanel>();
     control_panel->set_anchor_flag(vecgui::AnchorFlag::Center);
