@@ -2,7 +2,7 @@
 
 #include <mini/ini.h>
 #include <vecgui/app.h>
-#include <vecgui/common/any_callable.h>
+#include <vecgui/common/signal.h>
 #include <vecgui/servers/translation_server.h>
 
 #include <algorithm>
@@ -175,7 +175,7 @@ public:
                     default:;
                 }
             };
-            logCallbacks.emplace_back(logCallback);
+            on_log.connect(logCallback);
         }
 
         // Load config.
@@ -553,117 +553,55 @@ public:
     bool use_vulkan_ = false;
 
     // Signals.
-    std::vector<vecgui::AnyCallable<void>> logCallbacks;
-    std::vector<vecgui::AnyCallable<void>> tipCallbacks;
-    std::vector<vecgui::AnyCallable<void>> wifiStopCallbacks;
-    std::vector<vecgui::AnyCallable<void>> wifiFrameCountCallbacks;
-    std::vector<vecgui::AnyCallable<void>> wfbFrameCountCallbacks;
-    std::vector<vecgui::AnyCallable<void>> rtpPktCountCallbacks;
-    std::vector<vecgui::AnyCallable<void>> rtpStreamCallbacks;
-    std::vector<vecgui::AnyCallable<void>> bitrateUpdateCallbacks;
-    std::vector<vecgui::AnyCallable<void>> decoderReadyCallbacks;
+    vecgui::Signal<LogLevel, std::string> on_log;
+    vecgui::Signal<std::string, bool> on_tip;
+    vecgui::Signal<> on_wifi_stopped;
+    vecgui::Signal<long long> on_wifi_frame_count_updated;
+    vecgui::Signal<long long> on_wfb_frame_count_updated;
+    vecgui::Signal<long long> on_rtp_pkt_count_updated;
+    vecgui::Signal<std::string> on_rtp_stream;
+    vecgui::Signal<uint64_t> on_bitrate_update;
+    vecgui::Signal<uint32_t, uint32_t, float, std::string> on_decoder_ready;
+    vecgui::Signal<> on_url_stream_should_stop;
 
-    std::vector<vecgui::AnyCallable<void>> urlStreamShouldStopCallbacks;
-
-    void EmitLog(LogLevel level, std::string msg) {
-        for (auto &callback : logCallbacks) {
-            try {
-                callback.operator()<LogLevel, std::string>(std::move(level), std::move(msg));
-            } catch (std::bad_any_cast &) {
-            }
-        }
+    void EmitLog(LogLevel level, std::string msg) const {
+        on_log.emit(level, std::move(msg));
     }
 
-    void ShowTip(std::string msg, bool bad_news) {
-        for (auto &callback : tipCallbacks) {
-            try {
-                callback.operator()<std::string, bool>(std::move(msg), std::move(bad_news));
-            } catch (std::bad_any_cast &) {
-            }
-        }
+    void ShowTip(std::string msg, bool bad_news) const {
+        on_tip.emit(std::move(msg), bad_news);
     }
 
-    void EmitWifiStopped() {
-        for (auto &callback : wifiStopCallbacks) {
-            try {
-                callback();
-            } catch (std::bad_any_cast &) {
-                Instance().PutLog(LogLevel::Error, "Mismatched signal argument types!");
-            }
-        }
+    void EmitWifiStopped() const {
+        on_wifi_stopped.emit();
     }
 
-    void EmitWifiFrameCountUpdated(long long count) {
-        for (auto &callback : wifiFrameCountCallbacks) {
-            try {
-                callback.operator()<long long>(std::move(count));
-            } catch (std::bad_any_cast &) {
-                Instance().PutLog(LogLevel::Error, "Mismatched signal argument types!");
-            }
-        }
+    void EmitWifiFrameCountUpdated(long long count) const {
+        on_wifi_frame_count_updated.emit(count);
     }
 
-    void EmitWfbFrameCountUpdated(long long count) {
-        for (auto &callback : wfbFrameCountCallbacks) {
-            try {
-                callback.operator()<long long>(std::move(count));
-            } catch (std::bad_any_cast &) {
-                Instance().PutLog(LogLevel::Error, "Mismatched signal argument types!");
-            }
-        }
+    void EmitWfbFrameCountUpdated(long long count) const {
+        on_wfb_frame_count_updated.emit(count);
     }
 
-    void EmitRtpPktCountUpdated(long long count) {
-        for (auto &callback : rtpPktCountCallbacks) {
-            try {
-                callback.operator()<long long>(std::move(count));
-            } catch (std::bad_any_cast &) {
-                Instance().PutLog(LogLevel::Error, "Mismatched signal argument types!");
-            }
-        }
+    void EmitRtpPktCountUpdated(long long count) const {
+        on_rtp_pkt_count_updated.emit(count);
     }
 
-    void EmitRtpStream(std::string sdp) {
-        for (auto &callback : rtpStreamCallbacks) {
-            try {
-                callback.operator()<std::string>(std::move(sdp));
-            } catch (std::bad_any_cast &) {
-                Instance().PutLog(LogLevel::Error, "Mismatched signal argument types!");
-            }
-        }
+    void EmitRtpStream(std::string sdp) const {
+        on_rtp_stream.emit(std::move(sdp));
     }
 
-    void EmitBitrateUpdate(uint64_t bitrate) {
-        for (auto &callback : bitrateUpdateCallbacks) {
-            try {
-                callback.operator()<uint64_t>(std::move(bitrate));
-            } catch (std::bad_any_cast &) {
-                Instance().PutLog(LogLevel::Error, "Mismatched signal argument types!");
-            }
-        }
+    void EmitBitrateUpdate(uint64_t bitrate) const {
+        on_bitrate_update.emit(bitrate);
     }
 
-    void EmitDecoderReady(uint32_t width, uint32_t height, float videoFps, std::string decoder_name) {
-        for (auto &callback : decoderReadyCallbacks) {
-            try {
-                callback.operator()<uint32_t, uint32_t, float, std::string>(std::move(width),
-                                                                            std::move(height),
-                                                                            std::move(videoFps),
-                                                                            std::move(decoder_name));
-            } catch (std::bad_any_cast &) {
-                Instance().PutLog(LogLevel::Error, "Mismatched signal argument types!");
-            }
-        }
+    void EmitDecoderReady(uint32_t width, uint32_t height, float videoFps, std::string decoder_name) const {
+        on_decoder_ready.emit(width, height, videoFps, std::move(decoder_name));
     }
 
-    void EmitUrlStreamShouldStop() {
-        for (auto &callback : urlStreamShouldStopCallbacks) {
-            try {
-                callback.operator()<>();
-            } catch (std::bad_any_cast &) {
-                Instance().PutLog(LogLevel::Error, "Mismatched signal argument types!");
-            }
-        }
+    void EmitUrlStreamShouldStop() const {
+        on_url_stream_should_stop.emit();
     }
 };
 

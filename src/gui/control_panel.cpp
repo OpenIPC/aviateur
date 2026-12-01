@@ -144,7 +144,7 @@ void ControlPanel::on_ready() {
                 dongle_name_ = dongle_menu_button_->get_selected_item_text();
                 GuiInterface::Instance().ini_[CONFIG_WIFI][WIFI_DEVICE] = *dongle_name_;
             };
-            dongle_menu_button_->connect_signal("item_selected", callback);
+            dongle_menu_button_->on_item_selected.connect(callback);
 
             refresh_dongle_button_ = std::make_shared<vecgui::Button>();
             auto icon =
@@ -155,7 +155,7 @@ void ControlPanel::on_ready() {
             hbox_container->add_child(refresh_dongle_button_);
 
             auto callback2 = [this] { update_dongle_list(dongle_menu_button_, dongle_name_.value()); };
-            refresh_dongle_button_->connect_signal("triggered", callback2);
+            refresh_dongle_button_->on_triggered.connect(callback2);
         }
 
         {
@@ -180,7 +180,7 @@ void ControlPanel::on_ready() {
                     channel = std::stoi(meta);
                     GuiInterface::Instance().ini_[CONFIG_WIFI][WIFI_CHANNEL] = meta;
                 };
-                channel_button_->connect_signal("item_selected", callback);
+                channel_button_->on_item_selected.connect(callback);
 
                 uint32_t selected = 0;
                 for (const auto &pair : CHANNELS) {
@@ -221,7 +221,7 @@ void ControlPanel::on_ready() {
                             std::to_string(channelWidthMode);
                     }
                 };
-                channel_width_button_->connect_signal("item_selected", callback);
+                channel_width_button_->on_item_selected.connect(callback);
 
                 uint32_t selected = 0;
                 for (auto width : CHANNEL_WIDTHS) {
@@ -265,7 +265,7 @@ void ControlPanel::on_ready() {
                 GuiInterface::Instance().link_id_ = link_id;
                 GuiInterface::Instance().ini_[CONFIG_WIFI][WIFI_LINK_ID] = id_string;
             };
-            default_link_id_button_->connect_signal("triggered", callback);
+            default_link_id_button_->on_triggered.connect(callback);
         }
 
         {
@@ -310,7 +310,7 @@ void ControlPanel::on_ready() {
                     GuiInterface::Instance().ini_[CONFIG_WIFI][WIFI_GS_KEY] = keyPath;
                 }
             };
-            select_button->connect_signal("triggered", callback);
+            select_button->on_triggered.connect(callback);
             hbox_container->add_child(select_button);
         }
 
@@ -355,7 +355,7 @@ void ControlPanel::on_ready() {
             top_vbox->add_child(alink_con);
 
             auto callback2 = [](bool collapsed) { GuiInterface::EnableAlink(!collapsed); };
-            alink_con->connect_signal("collapsed", callback2);
+            alink_con->on_collapsed.connect(callback2);
 
             auto vbox_container2 = std::make_shared<vecgui::VBoxContainer>();
             alink_con->add_child(vbox_container2);
@@ -382,7 +382,7 @@ void ControlPanel::on_ready() {
                 GuiInterface::SetAlinkTxPower(new_value);
                 tx_pwr_label_->set_text(std::to_string(int(round(new_value))) + " mW");
             };
-            tx_pwr_slider_->connect_signal("value_changed", callback);
+            tx_pwr_slider_->on_value_changed.connect(callback);
 
             auto alink_tip = std::make_shared<vecgui::Label>();
             alink_tip->set_text(get_context()->translation_server->get_translation("alink tip"));
@@ -473,7 +473,7 @@ void ControlPanel::on_ready() {
 
                 update_adapter_start_button_looking(!start);
             };
-            play_button_->connect_signal("triggered", callback1);
+            play_button_->on_triggered.connect(callback1);
             play_button_->set_container_sizing_v(vecgui::ContainerSizingFlag::ShrinkEnd);
             top_vbox->add_child(play_button_);
         }
@@ -555,7 +555,7 @@ void ControlPanel::on_ready() {
                     GuiInterface::Instance().rtp_codec_ = "H265";
                 }
             };
-            codec_menu_button->connect_signal("item_selected", callback);
+            codec_menu_button->on_item_selected.connect(callback);
 
             if (GuiInterface::Instance().rtp_codec_ == "H264") {
                 codec_menu_button->select_item(0);
@@ -596,7 +596,7 @@ void ControlPanel::on_ready() {
                 update_url_start_button_looking(!start);
             };
 
-            play_port_button_->connect_signal("triggered", callback1);
+            play_port_button_->on_triggered.connect(callback1);
             grid->add_child(play_port_button_);
         }
     }

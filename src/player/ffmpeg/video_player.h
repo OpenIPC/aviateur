@@ -1,7 +1,5 @@
 ﻿#pragma once
 
-#include <vecgui/common/any_callable.h>
-
 #include <memory>
 #include <queue>
 #include <thread>

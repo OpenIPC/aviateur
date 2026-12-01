@@ -66,7 +66,7 @@ void PlayerRect::on_ready() {
         play_url_ = sdp_file;
         play_mutex_.unlock();
     };
-    GuiInterface::Instance().rtpStreamCallbacks.emplace_back(onRtpStream);
+    GuiInterface::Instance().on_rtp_stream.connect(onRtpStream);
 
     auto context = get_context();
 
@@ -91,7 +91,7 @@ void PlayerRect::on_ready() {
             control_panel_weak.lock()->update_adapter_start_button_looking(true);
         }
     };
-    GuiInterface::Instance().wifiStopCallbacks.emplace_back(on_wifi_stopped);
+    GuiInterface::Instance().on_wifi_stopped.connect(on_wifi_stopped);
 
     auto on_control_panel_triggered = [control_panel_weak]() {
         bool visible = false;
@@ -100,7 +100,7 @@ void PlayerRect::on_ready() {
         }
         control_panel_weak.lock()->set_visibility(!visible);
     };
-    show_hide_button->connect_signal("triggered", on_control_panel_triggered);
+    show_hide_button->on_triggered.connect(on_control_panel_triggered);
 
     const int button_height = 48;
 
@@ -191,7 +191,7 @@ void PlayerRect::on_ready() {
             decoder_label_->set_font_size(HUD_LABEL_FONT_SIZE);
             decoder_label_->set_visibility(true);
         };
-        GuiInterface::Instance().decoderReadyCallbacks.emplace_back(on_decoder_ready);
+        GuiInterface::Instance().on_decoder_ready.connect(on_decoder_ready);
     }
 
     bitrate_label_ = std::make_shared<vecgui::Label>();
@@ -249,7 +249,7 @@ void PlayerRect::on_ready() {
 
         rx_status_update_timer->start_timer(0.1);
     };
-    rx_status_update_timer->connect_signal("timeout", callback);
+    rx_status_update_timer->on_timeout.connect(callback);
     rx_status_update_timer->start_timer(0.1);
 
     record_status_label_ = std::make_shared<vecgui::Label>();
@@ -277,7 +277,7 @@ void PlayerRect::on_ready() {
             show_green_tip(context->translation_server->get_translation("frame saved") + output_file);
         }
     };
-    capture_button->connect_signal("triggered", capture_callback);
+    capture_button->on_triggered.connect(capture_callback);
 
     record_button_ = std::make_shared<vecgui::Button>();
     record_button_->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
@@ -318,7 +318,7 @@ void PlayerRect::on_ready() {
             }
         }
     };
-    record_button_->connect_signal("triggered", record_callback);
+    record_button_->on_triggered.connect(record_callback);
 
     {
         auto open_capture_folder_button = std::make_shared<vecgui::MenuButton>();
@@ -328,7 +328,7 @@ void PlayerRect::on_ready() {
         open_capture_folder_button->set_text(context->translation_server->get_translation("capture folder"));
 
         auto callback = [] { open_explorer(GuiInterface::GetCaptureDir()); };
-        open_capture_folder_button->connect_signal("triggered", callback);
+        open_capture_folder_button->on_triggered.connect(callback);
     }
 
     {
@@ -345,7 +345,7 @@ void PlayerRect::on_ready() {
                 player_->play(play_url_, force_software_decoding);
             }
         };
-        sw_button->connect_signal("toggled", callback);
+        sw_button->on_toggled.connect(callback);
     }
 
     // {
@@ -359,7 +359,7 @@ void PlayerRect::on_ready() {
     //             show_red_tip(FTR("video stab warning"));
     //         }
     //     };
-    //     video_stabilization_button_->connect_signal("toggled", callback);
+    //     video_stabilization_button_->on_toggled.connect(callback);
     // }
     //
     // {
@@ -368,7 +368,7 @@ void PlayerRect::on_ready() {
     //     vbox->add_child(low_light_enhancement_button_);
     //
     //     auto callback = [this](bool toggled) { player_->yuvRenderer_->mLowLightEnhancement = toggled; };
-    //     low_light_enhancement_button_->connect_signal("toggled", callback);
+    //     low_light_enhancement_button_->on_toggled.connect(callback);
     // }
 
     auto onBitrateUpdate = [this](uint64_t bitrate) {
@@ -384,7 +384,7 @@ void PlayerRect::on_ready() {
         bitrate_label_->set_text(text);
         bitrate_label_->show();
     };
-    GuiInterface::Instance().bitrateUpdateCallbacks.emplace_back(onBitrateUpdate);
+    GuiInterface::Instance().on_bitrate_update.connect(onBitrateUpdate);
 
     auto onTipUpdate = [this](std::string msg, bool bad_news) {
         auto context = this->get_context();
@@ -396,10 +396,10 @@ void PlayerRect::on_ready() {
             show_green_tip(translated_msg);
         }
     };
-    GuiInterface::Instance().tipCallbacks.emplace_back(onTipUpdate);
+    GuiInterface::Instance().on_tip.connect(onTipUpdate);
 
     auto onUrlStreamShouldStop = [this] { stop_playing(); };
-    GuiInterface::Instance().urlStreamShouldStopCallbacks.emplace_back(onUrlStreamShouldStop);
+    GuiInterface::Instance().on_url_stream_should_stop.connect(onUrlStreamShouldStop);
 }
 
 void PlayerRect::on_update(double dt) {

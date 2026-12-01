@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-#include <vecgui/common/any_callable.h>
+#include <vecgui/common/signal.h>
 
 #include <atomic>
 #include <memory>
@@ -65,20 +65,19 @@ public:
 
     // Signals
 
-    std::vector<vecgui::AnyCallable<void>> connectionLostCallbacks;
-    void emit_connection_lost();
+    vecgui::Signal<> on_connection_lost;
 
     // void gotRecordVol(double vol);
-    vecgui::AnyCallable<void> gotRecordVolume;
+    vecgui::Signal<double> gotRecordVolume;
 
     // void onBitrate(long bitrate);
-    vecgui::AnyCallable<void> onBitrateUpdate;
+    vecgui::Signal<long> onBitrateUpdate;
 
     // void onMutedChanged(bool muted);
-    vecgui::AnyCallable<void> onMutedChanged;
+    vecgui::Signal<bool> onMutedChanged;
 
     // void onHasAudio(bool has);
-    vecgui::AnyCallable<void> onHasAudio;
+    vecgui::Signal<bool> onHasAudio;
 
     std::shared_ptr<YuvRenderer> yuvRenderer_;
 

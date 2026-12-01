@@ -9,7 +9,7 @@ VideoPlayer::VideoPlayer(std::shared_ptr<Pathfinder::Device> device, std::shared
     yuvRenderer_->init();
 
     // If the decoder fails, try to replay.
-    connectionLostCallbacks.emplace_back([this] {
+    on_connection_lost.connect([this] {
         stop();
         play(url, force_sw_decoder_);
     });
@@ -32,14 +32,4 @@ void VideoPlayer::update_video_info(const int width, const int height, const int
 
 void VideoPlayer::force_sw_decoder(const bool force) {
     force_sw_decoder_ = force;
-}
-
-void VideoPlayer::emit_connection_lost() {
-    for (auto &callback : connectionLostCallbacks) {
-        try {
-            callback();
-        } catch (std::bad_any_cast &) {
-            abort();
-        }
-    }
 }

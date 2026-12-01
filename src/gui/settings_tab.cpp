@@ -59,7 +59,7 @@ void SettingsContainer::on_ready() {
             GuiInterface::Instance().ShowTip(context->translation_server->get_translation("restart app to take effect"),
                                              false);
         };
-        lang_menu_button->connect_signal("item_selected", callback);
+        lang_menu_button->on_item_selected.connect(callback);
     }
 
     {
@@ -71,7 +71,7 @@ void SettingsContainer::on_ready() {
         auto on_fullscreen_toggled = [context](bool toggled) {
             context->render_context->get_window_builder()->set_fullscreen(toggled);
         };
-        fullscreen_button_->connect_signal("toggled", on_fullscreen_toggled);
+        fullscreen_button_->on_toggled.connect(on_fullscreen_toggled);
     }
 
     {
@@ -88,7 +88,7 @@ void SettingsContainer::on_ready() {
             GuiInterface::Instance().ShowTip(context->translation_server->get_translation("restart app to take effect"),
                                              false);
         };
-        dark_mode_btn->connect_signal("toggled", callback);
+        dark_mode_btn->on_toggled.connect(callback);
     }
 
     vecgui::StyleBox radio_group_bg;
@@ -123,7 +123,7 @@ void SettingsContainer::on_ready() {
             vbox_container2->add_child(gl_btn);
             gl_btn->set_toggled_no_signal(!GuiInterface::Instance().use_vulkan_);
             auto callback = [](bool toggled) { GuiInterface::Instance().use_vulkan_ = toggled; };
-            gl_btn->connect_signal("toggled", callback);
+            gl_btn->on_toggled.connect(callback);
             gl_btn->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
 
             render_btn_group->add_button(gl_btn);
@@ -140,7 +140,7 @@ void SettingsContainer::on_ready() {
                     context->translation_server->get_translation("restart app to take effect"),
                     false);
             };
-            vk_btn->connect_signal("toggled", callback);
+            vk_btn->on_toggled.connect(callback);
             render_btn_group->add_button(vk_btn);
         }
 #else
@@ -163,7 +163,7 @@ void SettingsContainer::on_ready() {
         open_appdata_button->set_text(context->translation_server->get_translation("config folder"));
 
         auto callback = [] { open_explorer(GuiInterface::GetAppDataDir()); };
-        open_appdata_button->connect_signal("triggered", callback);
+        open_appdata_button->on_triggered.connect(callback);
     }
 
 #ifdef _WIN32
@@ -181,7 +181,7 @@ void SettingsContainer::on_ready() {
     //         auto dumps_dir = appdata_local + "\\CrashDumps";
     //         open_explorer(dumps_dir);
     //     };
-    //     open_crash_dumps_button->connect_signal("triggered", callback);
+    //     open_crash_dumps_button->on_triggered.connect(callback);
     // }
 #endif
 
@@ -208,7 +208,7 @@ void SettingsContainer::on_ready() {
         button->set_text("GitHub");
 
         auto callback = [] { open_url(AVIATEUR_REPO_URL); };
-        button->connect_signal("triggered", callback);
+        button->on_triggered.connect(callback);
     }
 
     {
@@ -219,7 +219,7 @@ void SettingsContainer::on_ready() {
         exit_button->set_text(context->translation_server->get_translation("exit"));
 
         auto callback = [this] { get_tree()->quit(); };
-        exit_button->connect_signal("triggered", callback);
+        exit_button->on_triggered.connect(callback);
     }
 }
 

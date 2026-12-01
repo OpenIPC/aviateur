@@ -17,10 +17,10 @@ void TipLabel::on_ready() {
     add_child(fade_timer);
 
     auto callback = [this] { fade_timer->start_timer(fade_time); };
-    display_timer->connect_signal("timeout", callback);
+    display_timer->on_timeout.connect(callback);
 
     auto callback2 = [this] { set_visibility(false); };
-    fade_timer->connect_signal("timeout", callback2);
+    fade_timer->on_timeout.connect(callback2);
 }
 
 void TipLabel::on_update(double dt) {
