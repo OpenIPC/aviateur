@@ -223,6 +223,7 @@ void ControlPanel::on_ready() {
             hbox_container->add_child(label);
 
             link_id_edit_ = std::make_shared<vecgui::TextEdit>();
+            link_id_edit_->set_single_line(true);
             link_id_edit_->set_custom_minimum_size({0, button_height});
             link_id_edit_->set_numbers_only(true);
             link_id_edit_->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
@@ -255,6 +256,7 @@ void ControlPanel::on_ready() {
 
             auto text_edit = std::make_shared<vecgui::TextEdit>();
             text_edit->set_editable(false);
+            text_edit->set_single_line(true);
             if (keyPath.empty()) {
                 text_edit->set_text(get_context()->translation_server->get_translation("default"));
             } else {
@@ -310,6 +312,7 @@ void ControlPanel::on_ready() {
             hbox_container->add_child(label);
 
             forward_port_edit = std::make_shared<vecgui::TextEdit>();
+            forward_port_edit->set_single_line(true);
             forward_port_edit->set_custom_minimum_size({0, 32});
             forward_port_edit->set_numbers_only(true);
             forward_port_edit->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
@@ -489,6 +492,7 @@ void ControlPanel::on_ready() {
         hbox_container->add_child(label);
 
         local_listener_port_edit_ = std::make_shared<vecgui::TextEdit>();
+        local_listener_port_edit_->set_single_line(true);
         local_listener_port_edit_->set_editable(true);
         local_listener_port_edit_->set_numbers_only(true);
         local_listener_port_edit_->set_text(GuiInterface::Instance().ini_[CONFIG_LOCALHOST][CONFIG_LOCALHOST_PORT]);

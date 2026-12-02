@@ -25,7 +25,7 @@ void TipLabel::on_ready() {
 
 void TipLabel::on_update(double dt) {
     if (!fade_timer->is_stopped()) {
-        alpha = fade_timer->get_remaining_time() / fade_time;
+        opacity_ = fade_timer->get_remaining_time() / fade_time;
     }
 }
 
@@ -38,6 +38,6 @@ void TipLabel::show_tip(const std::string& tip) {
     }
     set_text(tip);
     set_visibility(true);
-    alpha = 1;
+    opacity_ = 1;
     display_timer->start_timer(display_time);
 }
