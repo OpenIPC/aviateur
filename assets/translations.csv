@@ -65,3 +65,4 @@ video,Video,视频
 link id,Link ID,链路 ID
 hw decoding failed,Hardware decoding failed. Using software decoding,硬件解码失败，改用软件解码
 recording segment saved,Recording segment saved,录制分段已保存
+reset,Reset,重置

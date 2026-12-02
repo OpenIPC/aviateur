@@ -231,7 +231,7 @@ void ControlPanel::on_ready() {
 
             default_link_id_button_ = std::make_shared<vecgui::Button>();
             default_link_id_button_->set_custom_minimum_size({button_height, button_height});
-            default_link_id_button_->set_text(get_context()->translation_server->get_translation("default"));
+            default_link_id_button_->set_text(get_context()->translation_server->get_translation("reset"));
             hbox_container->add_child(default_link_id_button_);
 
             auto callback = [this] {
