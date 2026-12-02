@@ -42,9 +42,9 @@ public:
 
     void update_dongle_list(const std::shared_ptr<vecgui::MenuButton>& menu_button, std::string& dongle_name);
 
-    void update_adapter_start_button_looking(bool start_status) const;
+    void update_start_button_looking(std::shared_ptr<vecgui::Button> play_button, bool start_status) const;
 
-    void update_url_start_button_looking(bool start_status) const;
+    void update_adapter_start_button_looking(bool start_status) const;
 
     void on_ready() override;
 

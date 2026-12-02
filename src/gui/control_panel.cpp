@@ -27,40 +27,28 @@ void ControlPanel::update_dongle_list(const std::shared_ptr<vecgui::MenuButton> 
     }
 }
 
-void ControlPanel::update_adapter_start_button_looking(bool start_status) const {
-    play_button_->theme_override_normal = vecgui::StyleBox();
-    play_button_->theme_override_pressed = vecgui::StyleBox();
+void ControlPanel::update_start_button_looking(std::shared_ptr<vecgui::Button> play_button, bool start_status) const {
+    play_button->theme_override_normal = vecgui::StyleBox();
+    play_button->theme_override_pressed = vecgui::StyleBox();
+    play_button->theme_override_hovered = vecgui::StyleBox();
 
     auto context = get_context();
 
     if (!start_status) {
-        play_button_->theme_override_normal.value().bg_color = RED;
-        play_button_->theme_override_pressed.value().bg_color = RED;
-        play_button_->set_text(context->translation_server->get_translation("stop") + " (F5)");
+        play_button->theme_override_normal.value().bg_color = RED;
+        play_button->theme_override_pressed.value().bg_color = RED;
+        play_button->theme_override_hovered.value().bg_color = RED.apply_value(1.1);
+        play_button->set_text(context->translation_server->get_translation("stop") + " (F5)");
     } else {
-        play_button_->theme_override_normal.value().bg_color = GREEN;
-        play_button_->theme_override_pressed.value().bg_color = GREEN;
-        play_button_->set_text(context->translation_server->get_translation("start") + " (F5)");
+        play_button->theme_override_normal.value().bg_color = GREEN;
+        play_button->theme_override_pressed.value().bg_color = GREEN;
+        play_button->theme_override_hovered.value().bg_color = GREEN.apply_value(1.1);
+        play_button->set_text(context->translation_server->get_translation("start") + " (F5)");
     }
-
-    channel_grid_->set_input_enabled(start_status);
 }
 
-void ControlPanel::update_url_start_button_looking(bool start_status) const {
-    play_port_button_->theme_override_normal = vecgui::StyleBox();
-    play_port_button_->theme_override_pressed = vecgui::StyleBox();
-
-    if (!start_status) {
-        play_port_button_->theme_override_normal.value().bg_color = RED;
-        play_port_button_->theme_override_pressed.value().bg_color = RED;
-        play_port_button_->set_text(get_context()->translation_server->get_translation("stop") + " (F5)");
-    } else {
-        play_port_button_->theme_override_normal.value().bg_color = GREEN;
-        play_port_button_->theme_override_pressed.value().bg_color = GREEN;
-        play_port_button_->set_text(get_context()->translation_server->get_translation("start") + " (F5)");
-    }
-
-    udp_blockable_container_->set_input_enabled(start_status);
+void ControlPanel::update_adapter_start_button_looking(bool start_status) const {
+    update_start_button_looking(play_button_, start_status);
 }
 
 void ControlPanel::on_ready() {
@@ -393,7 +381,7 @@ void ControlPanel::on_ready() {
             play_button_ = std::make_shared<vecgui::Button>();
             play_button_->set_custom_minimum_size({0, 48});
             play_button_->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
-            update_adapter_start_button_looking(true);
+            update_start_button_looking(play_button_, true);
 
             auto callback1 = [this] {
                 bool start =
@@ -459,7 +447,8 @@ void ControlPanel::on_ready() {
                     GuiInterface::Stop();
                 }
 
-                update_adapter_start_button_looking(!start);
+                update_start_button_looking(play_button_, !start);
+                channel_grid_->set_input_enabled(!start);
             };
             play_button_->on_triggered.connect(callback1);
             play_button_->set_container_sizing_v(vecgui::ContainerSizingFlag::ShrinkEnd);
@@ -546,7 +535,7 @@ void ControlPanel::on_ready() {
             play_port_button_ = std::make_shared<vecgui::Button>();
             play_port_button_->set_custom_minimum_size({0, 48});
             play_port_button_->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
-            update_url_start_button_looking(true);
+            update_start_button_looking(play_port_button_, true);
 
             auto callback1 = [this] {
                 bool start = play_port_button_->get_text() ==
@@ -567,7 +556,8 @@ void ControlPanel::on_ready() {
                     GuiInterface::Instance().EmitUrlStreamShouldStop();
                 }
 
-                update_url_start_button_looking(!start);
+                update_start_button_looking(play_port_button_, !start);
+                udp_blockable_container_->set_input_enabled(!start);
             };
 
             play_port_button_->on_triggered.connect(callback1);
