@@ -170,6 +170,7 @@ void VideoPlayerFfmpeg::play(const std::string &playUrl, bool forceSoftwareDecod
             int sendPacketErrorCount = 0;
             int consecutiveFrameCount = 0;
             bool isSignalLostNotified = false;
+            bool hasReopenedForSignalLoss = false;
 
             while (!should_stop_playing_) {
                 try {
@@ -181,6 +182,7 @@ void VideoPlayerFfmpeg::play(const std::string &playUrl, bool forceSoftwareDecod
                     }
 
                     consecutiveFrameCount++;
+                    hasReopenedForSignalLoss = false;
 
                     // Success path: notify recovery only if we previously lost signal AND we have stable frames
                     if (consecutiveFrameCount >= 5) {
@@ -251,34 +253,38 @@ void VideoPlayerFfmpeg::play(const std::string &playUrl, bool forceSoftwareDecod
                 catch (const ReadFrameException &e) {
                     consecutiveFrameCount = 0;
                     has_emitted_ready_ = false;
-                    GuiInterface::Instance().PutLog(LogLevel::Error, "Read frame failed: {}", e.what());
-
-                    readRetryCount++;
+                    localDecoder->ResetTimeout();
 
                     if (!isSignalLostNotified) {
+                        GuiInterface::Instance().PutLog(LogLevel::Error, "Read frame failed: {}", e.what());
                         GuiInterface::Instance().ShowTip("no signal", true);
                         isSignalLostNotified = true;
                     }
 
-                    if (readRetryCount >= 2) {
-                        // Re-open input to reset FFmpeg RTP state (SSRC, sequence numbers, etc.)
-                        if (mp4Encoder_) {
-                            GuiInterface::Instance().PutLog(LogLevel::Info, "Stopping current MP4 segment due to signal loss reconnect");
-                            stop_mp4_recording();
-                            restartRecordingAfterReconnect = true;
-                        }
+                    // Re-open input once after signal loss to reset FFmpeg RTP state (SSRC, sequence numbers, etc.),
+                    // then keep the input open and wait passively without tearing down the decoder repeatedly.
+                    if (!hasReopenedForSignalLoss) {
+                        readRetryCount++;
+                        if (readRetryCount >= 1) {
+                            if (mp4Encoder_) {
+                                GuiInterface::Instance().PutLog(LogLevel::Info,
+                                                                "Stopping current MP4 segment due to signal loss reconnect");
+                                stop_mp4_recording();
+                                restartRecordingAfterReconnect = true;
+                            }
 
-                        localDecoder->CloseInput();
-                        std::this_thread::sleep_for(std::chrono::seconds(1));
-
-                        if (localDecoder->OpenInput(url, forceSoftwareDecoding)) {
-                            GuiInterface::Instance().PutLog(LogLevel::Info,
-                                                            "Input reopened successfully, waiting for data...");
-                            sendPacketErrorCount = 0;
-                            readRetryCount = 0;
+                            localDecoder->CloseInput();
+                            if (localDecoder->OpenInput(url, forceSoftwareDecoding)) {
+                                GuiInterface::Instance().PutLog(LogLevel::Info,
+                                                                "Input reopened successfully, waiting for data...");
+                                sendPacketErrorCount = 0;
+                                readRetryCount = 0;
+                                hasReopenedForSignalLoss = true;
+                            } else {
+                                std::this_thread::sleep_for(std::chrono::seconds(1));
+                            }
                         }
                     }
-                    std::this_thread::sleep_for(std::chrono::milliseconds(200));
                 }
                 // Break on other unknown errors.
                 catch (const std::exception &e) {

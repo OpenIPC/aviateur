@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <fstream>
 #include <iomanip>
 #include <map>
@@ -61,23 +62,30 @@ protected:
 
         auto *header = (RtpHeader *)payload;
         const uint16_t seq_num = be16toh(header->seq);
+        const uint32_t ssrc = be32toh(header->ssrc);
+        const auto now = std::chrono::steady_clock::now();
 
         // GuiInterface::Instance().PutLog(LogLevel::Debug, "RTP sequence number: {}", seq_num);
         // GuiInterface::Instance().PutLog(LogLevel::Debug, "RTP timestamp: {}", be32toh(header->stamp));
 
-        if (!prev_seq_num.has_value()) {
-            // Check H264 or H265
-            if (isH264(header->getPayloadData())) {
-                GuiInterface::Instance().playerCodec = "H264";
-            } else {
-                GuiInterface::Instance().playerCodec = "H265";
-            }
+        const bool is_first_pkt = !prev_seq_num.has_value();
+        const bool is_stream_reset =
+            is_first_pkt || (current_ssrc_ != ssrc) || (current_pt_ != header->pt) ||
+            (std::chrono::duration_cast<std::chrono::milliseconds>(now - last_pkt_time_).count() > 1500);
 
-            GuiInterface::Instance().NotifyRtpStream(header->pt,
-                                                     be32toh(header->ssrc),
-                                                     GuiInterface::Instance().playerPort,
-                                                     GuiInterface::Instance().playerCodec);
+        if (is_stream_reset) {
+            const std::string detected_codec = isH264(header->getPayloadData()) ? "H264" : "H265";
+            if (is_first_pkt || detected_codec != GuiInterface::Instance().playerCodec || current_pt_ != header->pt) {
+                GuiInterface::Instance().playerCodec = detected_codec;
+                GuiInterface::Instance().NotifyRtpStream(header->pt,
+                                                         ssrc,
+                                                         GuiInterface::Instance().playerPort,
+                                                         GuiInterface::Instance().playerCodec);
+            }
+            current_ssrc_ = ssrc;
+            current_pt_ = header->pt;
         }
+        last_pkt_time_ = now;
 
         if (prev_seq_num.has_value() && seq_num - prev_seq_num.value() > 1) {
             GuiInterface::Instance().PutLog(LogLevel::Info, "RTP packets lost: {}", seq_num - prev_seq_num.value() - 1);
@@ -93,6 +101,9 @@ private:
     AggregatorX &operator=(const AggregatorX &);
 
     std::optional<uint16_t> prev_seq_num;
+    uint32_t current_ssrc_ = 0;
+    uint8_t current_pt_ = 0;
+    std::chrono::steady_clock::time_point last_pkt_time_{};
 };
 
 namespace {

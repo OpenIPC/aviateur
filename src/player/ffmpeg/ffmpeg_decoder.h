@@ -99,6 +99,10 @@ public:
         height = 0;
     }
 
+    void ResetTimeout() {
+        startTime = std::chrono::steady_clock::now();
+    }
+
 #ifdef __APPLE__
     void SetZeroCopyEnabled(bool enabled) { mZeroCopyEnabled = enabled; }
     bool IsZeroCopyEnabled() const { return mZeroCopyEnabled; }

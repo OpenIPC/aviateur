@@ -12,8 +12,10 @@ class PlayerRect final : public vecgui::TextureRect {
 public:
     std::shared_ptr<VideoPlayer> player_;
 
-    // Preserved for reuse when restarting decoder.
+    // Latest SDP/URL received from the stream signal (guarded by play_mutex_).
     std::string play_url_;
+    // SDP/URL currently used by the active player instance; compared with play_url_ to detect codec/PT changes.
+    std::string active_play_url_;
     std::mutex play_mutex_;
 
     bool playing_ = false;

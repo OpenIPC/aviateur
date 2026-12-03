@@ -383,14 +383,25 @@ void PlayerRect::on_ready() {
 }
 
 void PlayerRect::on_update(double dt) {
-    if (!playing_) {
-        play_mutex_.lock();
-        const auto has_url = !play_url_.empty();
-        play_mutex_.unlock();
+    std::string pending_url;
+    {
+        std::lock_guard lock(play_mutex_);
+        pending_url = play_url_;
+    }
 
-        if (has_url) {
-            start_playing(play_url_);
+    if (!playing_) {
+        if (!pending_url.empty()) {
+            start_playing(pending_url);
         }
+    } else if (!pending_url.empty() && pending_url != active_play_url_) {
+        GuiInterface::Instance().PutLog(LogLevel::Info, "Stream SDP changed, restarting player");
+        if (is_recording) {
+            record_button_->trigger();
+        }
+        if (player_) {
+            player_->stop();
+        }
+        start_playing(pending_url);
     }
 
     auto context = get_context();
@@ -469,6 +480,7 @@ void PlayerRect::start_playing(const std::string &url) {
     }
 
     playing_ = true;
+    active_play_url_ = url;
 
     auto render_context = get_context()->render_context;
 
@@ -490,6 +502,7 @@ void PlayerRect::stop_playing() {
     play_mutex_.lock();
     play_url_ = "";
     play_mutex_.unlock();
+    active_play_url_.clear();
 
     for (const auto &bar : link_score_bars_) {
         bar->set_value(0);
