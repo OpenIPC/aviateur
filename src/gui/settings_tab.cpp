@@ -82,27 +82,16 @@ void SettingsContainer::on_ready() {
         dark_mode_btn->set_toggled_no_signal(GuiInterface::Instance().dark_mode_);
         auto callback = [context](const bool toggled) {
             GuiInterface::Instance().dark_mode_ = toggled;
-            const auto theme = toggled ? vecgui::Theme::default_dark() : vecgui::Theme::default_light();
+            const auto theme = toggled ? vecgui::Theme::modern_dark() : vecgui::Theme::modern_light();
             context->default_resource->set_default_theme(theme);
-
-            GuiInterface::Instance().ShowTip(context->translation_server->get_translation("restart app to take effect"),
-                                             false);
         };
         dark_mode_btn->on_toggled.connect(callback);
-    }
-
-    vecgui::StyleBox radio_group_bg;
-    if (GuiInterface::Instance().dark_mode_) {
-        radio_group_bg.bg_color = vecgui::ColorU(0, 0, 0, 50);
-    } else {
-        radio_group_bg.bg_color = vecgui::ColorU(255, 255, 255, 50);
     }
 
     {
         auto hbox_container = std::make_shared<vecgui::HBoxContainer>();
         hbox_container->set_custom_minimum_size({0, button_height});
         hbox_container->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
-        hbox_container->theme_override_bg = radio_group_bg;
         grid->add_child(hbox_container);
 
         auto label = std::make_shared<vecgui::Label>();

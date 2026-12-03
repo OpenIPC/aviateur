@@ -31,6 +31,7 @@ public:
 
     std::shared_ptr<vecgui::Timer> rx_status_update_timer;
 
+    std::shared_ptr<vecgui::MarginContainer> hud_margin_container_;
     std::shared_ptr<vecgui::VBoxContainer> hud_container_;
 
     std::shared_ptr<vecgui::Label> record_status_label_;

@@ -15,7 +15,7 @@ int main() {
     app->set_window_title("Aviateur - OpenIPC FPV Ground Station");
 
     const auto theme =
-        GuiInterface::Instance().dark_mode_ ? vecgui::Theme::default_dark() : vecgui::Theme::default_light();
+        GuiInterface::Instance().dark_mode_ ? vecgui::Theme::modern_dark() : vecgui::Theme::modern_light();
 
     auto context = app->get_context();
     context.default_resource->set_default_theme(theme);

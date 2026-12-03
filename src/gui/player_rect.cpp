@@ -8,18 +8,14 @@ constexpr uint32_t HUD_LABEL_FONT_SIZE = 20;
 
 class SignalBar : public vecgui::ProgressBar {
     void on_ready() override {
-        theme_fg = {};
-        theme_bg = {};
-
-        theme_progress->corner_radius = 0;
-        theme_progress->border_color = vecgui::ColorU::white();
-        theme_progress->border_width = 1;
-
         set_lerp_enabled(true);
         set_label_visibility(false);
     }
 
     void on_update(double dt) override {
+        auto default_theme = get_context()->default_resource->get_default_theme();
+        theme_progress = default_theme->progress_bar.fill;
+
         if (value < 0.25 * max_value) {
             theme_progress->bg_color = RED;
         }
@@ -45,12 +41,6 @@ void PlayerRect::show_green_tip(std::string tip) {
 void PlayerRect::on_input(vecgui::InputEvent &event) {
     if (event.type == vecgui::InputEventType::Key) {
         auto key_args = event.args.key;
-
-        // if (key_args.key == vecgui::KeyCode::F11) {
-        //     if (key_args.pressed) {
-        //         fullscreen_button_->set_toggled(!fullscreen_button_->get_toggled());
-        //     }
-        // }
 
         if (playing_ && key_args.key == vecgui::KeyCode::F10) {
             if (key_args.pressed) {
@@ -148,7 +138,6 @@ void PlayerRect::on_ready() {
             } else {
                 bar->set_fill_mode(vecgui::ProgressBar::FillMode::LeftToRight);
             }
-            bar->debug_box = vecgui::StyleBox::simple_outline();
 
             link_score_bars_.push_back(bar);
             lq_container->add_child(bar);
@@ -156,21 +145,13 @@ void PlayerRect::on_ready() {
     }
 
     // Adapt to windows' rounded corners
-    auto margin_con = std::make_shared<vecgui::MarginContainer>();
-    margin_con->set_margin({16, 0, 16, 0});
-    hud_container_->add_child(margin_con);
-    {
-        vecgui::StyleBox box;
-        box.bg_color =
-            GuiInterface::Instance().dark_mode_ ? vecgui::ColorU(27, 27, 27, 100) : vecgui::ColorU(228, 228, 228, 100);
-        box.border_width = 0;
-        box.corner_radius = 0;
-        margin_con->theme_override_bg = box;
-    }
+    hud_margin_container_ = std::make_shared<vecgui::MarginContainer>();
+    hud_margin_container_->set_margin({16, 0, 16, 0});
+    hud_container_->add_child(hud_margin_container_);
 
     auto label_container_ = std::make_shared<vecgui::HBoxContainer>();
     label_container_->set_separation(16);
-    margin_con->add_child(label_container_);
+    hud_margin_container_->add_child(label_container_);
 
     {
         video_info_label_ = std::make_shared<vecgui::Label>();
@@ -453,6 +434,17 @@ void PlayerRect::on_update(double dt) {
         ss << std::setw(2) << std::setfill('0') << seconds;
 
         record_status_label_->set_text(ss.str());
+    }
+
+    {
+        if (hud_margin_container_) {
+            vecgui::StyleBox box;
+            box.bg_color = GuiInterface::Instance().dark_mode_ ? vecgui::ColorU(27, 27, 27, 150)
+                                                               : vecgui::ColorU(228, 228, 228, 150);
+            box.border_width = 0;
+            box.corner_radius = 0;
+            hud_margin_container_->theme_override_bg = box;
+        }
     }
 }
 

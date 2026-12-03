@@ -64,13 +64,6 @@ void ControlPanel::on_ready() {
     const int button_height = 48;
 
     tab_container_ = std::make_shared<vecgui::TabContainer>();
-    tab_container_->theme_override_bg = vecgui::StyleBox::from_empty();
-    auto bg_color = vecgui::ColorU{220, 220, 220, 150};
-    if (GuiInterface::Instance().dark_mode_) {
-        bg_color = vecgui::ColorU{30, 30, 30, 150};
-    }
-    tab_container_->theme_override_bg->bg_color = bg_color;
-    tab_container_->theme_override_bg->corner_radius = 12;
     tab_container_->set_tab_width(tab_button_width);
     tab_container_->set_tab_height(button_height);
     tab_container_->set_tab_alignment(vecgui::TabAlignment::Center);
@@ -297,7 +290,7 @@ void ControlPanel::on_ready() {
             forward_con->set_custom_minimum_size({0, button_height});
             forward_con->set_title(get_context()->translation_server->get_translation("forward"));
             forward_con->set_collapse(true);
-            forward_con->set_color(vecgui::ColorU(147, 115, 165));
+            forward_con->set_highlight_color(vecgui::ColorU(147, 115, 165));
             channel_grid_->add_child(forward_con);
 
             auto vbox_container = std::make_shared<vecgui::VBoxContainer>();
@@ -330,7 +323,7 @@ void ControlPanel::on_ready() {
             auto alink_con = std::make_shared<vecgui::CollapseContainer>(vecgui::CollapseButtonType::Check);
             alink_con->set_title(get_context()->translation_server->get_translation("alink"));
             alink_con->set_collapse(false);
-            alink_con->set_color(vecgui::ColorU(210, 137, 94));
+            // alink_con->set_color(vecgui::ColorU(210, 137, 94));
             top_vbox->add_child(alink_con);
 
             auto callback2 = [](bool collapsed) { GuiInterface::EnableAlink(!collapsed); };
