@@ -29,13 +29,11 @@ class SignalBar : public vecgui::ProgressBar {
 };
 
 void PlayerRect::show_red_tip(std::string tip) {
-    tip_label_->theme_override_bg.value().bg_color = RED;
-    tip_label_->show_tip(tip);
+    tip_label_->show_tip(tip, true);
 }
 
 void PlayerRect::show_green_tip(std::string tip) {
-    tip_label_->theme_override_bg.value().bg_color = GREEN;
-    tip_label_->show_tip(tip);
+    tip_label_->show_tip(tip, false);
 }
 
 void PlayerRect::on_input(vecgui::InputEvent &event) {
@@ -109,9 +107,8 @@ void PlayerRect::on_ready() {
     set_stretch_mode(StretchMode::KeepAspectCentered);
 
     tip_label_ = std::make_shared<TipLabel>();
-    tip_label_->set_anchor_flag(vecgui::AnchorFlag::VCenterWide);
+    tip_label_->set_anchor_flag(vecgui::AnchorFlag::Center);
     tip_label_->set_visibility(false);
-    tip_label_->set_word_wrap(true);
     tip_label_->set_font_size(HUD_LABEL_FONT_SIZE);
     add_child(tip_label_);
 
