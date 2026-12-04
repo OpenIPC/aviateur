@@ -11,6 +11,8 @@
     #define WIN32_LEAN_AND_MEAN
     #include <windows.h>
     #include <winhttp.h>
+    #undef max
+    #undef min
 #endif
 
 #ifdef __APPLE__
@@ -90,13 +92,8 @@ bool fetch_https_get_win(const std::string& url, std::string& response_body, std
     }
 
     DWORD flags = (url_comp.nScheme == INTERNET_SCHEME_HTTPS) ? WINHTTP_FLAG_SECURE : 0;
-    HINTERNET request = WinHttpOpenRequest(connect,
-                                           L"GET",
-                                           path,
-                                           nullptr,
-                                           WINHTTP_NO_REFERER,
-                                           WINHTTP_DEFAULT_ACCEPT_TYPES,
-                                           flags);
+    HINTERNET request =
+        WinHttpOpenRequest(connect, L"GET", path, nullptr, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, flags);
     if (!request) {
         WinHttpCloseHandle(connect);
         WinHttpCloseHandle(session);
@@ -105,13 +102,7 @@ bool fetch_https_get_win(const std::string& url, std::string& response_body, std
     }
 
     const wchar_t* headers = L"Accept: application/vnd.github+json\r\n";
-    BOOL sent = WinHttpSendRequest(request,
-                                   headers,
-                                   static_cast<DWORD>(-1L),
-                                   WINHTTP_NO_REQUEST_DATA,
-                                   0,
-                                   0,
-                                   0);
+    BOOL sent = WinHttpSendRequest(request, headers, static_cast<DWORD>(-1L), WINHTTP_NO_REQUEST_DATA, 0, 0, 0);
     if (!sent || !WinHttpReceiveResponse(request, nullptr)) {
         WinHttpCloseHandle(request);
         WinHttpCloseHandle(connect);
@@ -158,8 +149,8 @@ bool fetch_https_get_win(const std::string& url, std::string& response_body, std
 #if !defined(__APPLE__) && !defined(_WIN32)
 bool fetch_https_get_linux(const std::string& url, std::string& response_body, std::string& error_message) {
     const std::string cmd =
-        "curl -fsSL --max-time 10 -H \"Accept: application/vnd.github+json\" -H \"User-Agent: Aviateur\" \"" +
-        url + "\" 2>/dev/null";
+        "curl -fsSL --max-time 10 -H \"Accept: application/vnd.github+json\" -H \"User-Agent: Aviateur\" \"" + url +
+        "\" 2>/dev/null";
     FILE* pipe = popen(cmd.c_str(), "r");
     if (!pipe) {
         error_message = "Failed to run curl";
@@ -191,7 +182,7 @@ bool fetch_https_get(const std::string& url, std::string& response_body, std::st
 #endif
 }
 
-}  // namespace
+} // namespace
 
 bool is_newer_version(const std::string& current, const std::string& latest) {
     auto cur_parts = parse_version_parts(current);
