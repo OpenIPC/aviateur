@@ -33,7 +33,7 @@ jobs:
           apt-get install -y git ca-certificates
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Checkout submodules (skip devourer's nested submodules)
         shell: bash
@@ -69,7 +69,7 @@ jobs:
           ./pack-for-linux.sh
 
       - name: Upload Linux artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: aviateur-linux-x86_64
           path: dist/*.AppImage
@@ -82,7 +82,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Checkout submodules (skip devourer's nested submodules)
         shell: bash
@@ -104,7 +104,7 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Cache vcpkg binary archives
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/AppData/Local/vcpkg/archives
           key: vcpkg-windows-2025-x64-libusb-ffmpeg-libsodium
@@ -130,7 +130,7 @@ jobs:
           .\pack-for-windows.ps1
 
       - name: Upload Windows artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: aviateur-windows-x86_64
           path: dist/*.zip
@@ -143,15 +143,16 @@ jobs:
 
     steps:
       - name: Download release artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v6
         with:
           path: dist
           merge-multiple: true
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.build-linux.outputs.version }}
           name: Aviateur ${{ needs.build-linux.outputs.version }}
           files: dist/*
+          draft: true
           generate_release_notes: true
