@@ -44,7 +44,7 @@ drone with minimal lag, supporting modern codecs and hardware acceleration.
 4. Run `aviateur.exe`.
    > **Note**: If the application fails to start, install the [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist).
 
-### Linux (Debian13 or higher)
+### Linux (Ubuntu 24.04 / Debian 13 or higher)
 
 1. Set up udev rules (required for non-root access):
     - Copy the provided `80-my8812au.rules` to `/lib/udev/rules.d/`. (You can change the vendor & product IDs to those of
