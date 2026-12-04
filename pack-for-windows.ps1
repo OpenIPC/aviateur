@@ -3,7 +3,6 @@ param(
     [string]$Config = "Release",
     [string]$OutputDir = "dist",
     [string]$Version = $env:VERSION,
-    [string]$VecguiVulkan = $(if ($env:VECGUI_VULKAN) { $env:VECGUI_VULKAN } else { "OFF" }),
     [switch]$PackOnly
 )
 
@@ -30,8 +29,7 @@ if (-not $PackOnly) {
     Write-Host "[Aviateur] Using VCPKG_ROOT: $env:VCPKG_ROOT"
 
     cmake -S $RootDir -B $ResolvedBuildDir `
-        -DCMAKE_BUILD_TYPE=$Config `
-        -DVECGUI_VULKAN=$VecguiVulkan
+        -DCMAKE_BUILD_TYPE=$Config
     if ($LASTEXITCODE -ne 0) {
         exit $LASTEXITCODE
     }

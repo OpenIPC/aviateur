@@ -4,7 +4,6 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUILD_DIR="${BUILD_DIR:-$ROOT_DIR/appimage-build-release}"
 OUTPUT_DIR="${OUTPUT_DIR:-$ROOT_DIR/dist}"
-VECGUI_VULKAN="${VECGUI_VULKAN:-OFF}"
 VERSION="${VERSION:-}"
 JOBS="${JOBS:-$(nproc)}"
 
@@ -17,8 +16,7 @@ cd "$BUILD_DIR"
 
 cmake -S "$ROOT_DIR" -B "$BUILD_DIR" \
     -DCMAKE_INSTALL_PREFIX=/usr \
-    -DCMAKE_BUILD_TYPE=Release \
-    -DVECGUI_VULKAN="$VECGUI_VULKAN"
+    -DCMAKE_BUILD_TYPE=Release
 
 cmake --build "$BUILD_DIR" --parallel "$JOBS"
 

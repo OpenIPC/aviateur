@@ -37,7 +37,7 @@ jobs:
             c_compiler: cl
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Checkout submodules (skip devourer's nested submodules)
         shell: bash
@@ -52,22 +52,32 @@ jobs:
         run: |
           echo "build-output-dir=${{ github.workspace }}/build" >> "$GITHUB_OUTPUT"
 
+      - name: Cache vcpkg binary archives (Windows)
+        if: runner.os == 'Windows'
+        uses: actions/cache@v5
+        with:
+          path: ~/AppData/Local/vcpkg/archives
+          key: vcpkg-windows-2025-x64-libusb-ffmpeg-libsodium-vulkan
+
       - name: Install dependency libraries (Windows)
         id: vars
         if: runner.os == 'Windows'
         run: |
-          git clone https://github.com/Microsoft/vcpkg.git
-          cd vcpkg
-          .\bootstrap-vcpkg.bat
-          .\vcpkg integrate install
-          .\vcpkg install libusb ffmpeg libsodium
-          echo ("VCPKG_ROOT=" + "$PWD") >> $env:GITHUB_ENV
+          if (-not $env:VCPKG_INSTALLATION_ROOT -or -not (Test-Path $env:VCPKG_INSTALLATION_ROOT)) {
+            git clone https://github.com/Microsoft/vcpkg.git C:\vcpkg
+            & C:\vcpkg\bootstrap-vcpkg.bat
+            $vcpkgRoot = "C:\vcpkg"
+          } else {
+            $vcpkgRoot = $env:VCPKG_INSTALLATION_ROOT
+          }
+          & "$vcpkgRoot\vcpkg.exe" install libusb ffmpeg libsodium vulkan-headers vulkan-loader --triplet x64-windows
+          "VCPKG_ROOT=$vcpkgRoot" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
       - name: Install dependency libraries (Linux)
         if: runner.os == 'Linux'
         run: |
           sudo apt update
-          sudo apt install libavformat-dev libavcodec-dev libswresample-dev libswscale-dev libavutil-dev libusb-1.0-0-dev libsodium-dev xorg-dev libpcap-dev libtbb-dev
+          sudo apt install -y libavformat-dev libavcodec-dev libswresample-dev libswscale-dev libavutil-dev libusb-1.0-0-dev libsodium-dev xorg-dev libpcap-dev libtbb-dev libvulkan-dev
 
       - name: Configure CMake (Windows)
         if: runner.os == 'Windows'
@@ -76,7 +86,6 @@ jobs:
           -DCMAKE_CXX_COMPILER=${{ matrix.cpp_compiler }}
           -DCMAKE_C_COMPILER=${{ matrix.c_compiler }}
           -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
-          -DVECGUI_VULKAN=OFF
           -S ${{ github.workspace }}
 
       - name: Configure CMake (Linux)
@@ -86,7 +95,6 @@ jobs:
           -DCMAKE_CXX_COMPILER=${{ matrix.cpp_compiler }}
           -DCMAKE_C_COMPILER=${{ matrix.c_compiler }}
           -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
-          -DVECGUI_VULKAN=OFF
           -S ${{ github.workspace }}
 
       - name: Build
