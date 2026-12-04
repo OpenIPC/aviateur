@@ -1,0 +1,152 @@
+name: Release (Linux & Windows)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version/tag name (e.g. v0.1.0). Leave empty for dev-<sha>."
+        required: false
+        default: ""
+      create_release:
+        description: "Create a GitHub Release (requires a valid tag name in version)"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Checkout submodules (skip devourer's nested submodules)
+        shell: bash
+        run: |
+          git submodule update --init --recursive -- 3rd/json 3rd/mINI 3rd/SDL 3rd/vecgui
+          git submodule update --init -- 3rd/devourer
+
+      - name: Resolve version
+        id: meta
+        shell: bash
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            VERSION="${{ github.ref_name }}"
+          elif [[ -n "${{ inputs.version }}" ]]; then
+            VERSION="${{ inputs.version }}"
+          else
+            VERSION="dev-${GITHUB_SHA::7}"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Install dependency libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            cmake pkg-config file wget curl \
+            libavformat-dev libavcodec-dev libswresample-dev libswscale-dev libavutil-dev \
+            libusb-1.0-0-dev libsodium-dev xorg-dev libpcap-dev libtbb-dev libvulkan-dev
+
+      - name: Build and package AppImage
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          chmod +x ./pack-for-linux.sh
+          ./pack-for-linux.sh
+
+      - name: Upload Linux artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: aviateur-linux-x86_64
+          path: dist/*.AppImage
+          if-no-files-found: error
+
+  build-windows:
+    runs-on: windows-2025
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Checkout submodules (skip devourer's nested submodules)
+        shell: bash
+        run: |
+          git submodule update --init --recursive -- 3rd/json 3rd/mINI 3rd/SDL 3rd/vecgui
+          git submodule update --init -- 3rd/devourer
+
+      - name: Resolve version
+        id: meta
+        shell: bash
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            VERSION="${{ github.ref_name }}"
+          elif [[ -n "${{ inputs.version }}" ]]; then
+            VERSION="${{ inputs.version }}"
+          else
+            VERSION="dev-${GITHUB_SHA::7}"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Cache vcpkg binary archives
+        uses: actions/cache@v4
+        with:
+          path: ~/AppData/Local/vcpkg/archives
+          key: vcpkg-windows-2025-x64-libusb-ffmpeg-libsodium
+
+      - name: Install dependency libraries (vcpkg)
+        shell: pwsh
+        run: |
+          if (-not $env:VCPKG_INSTALLATION_ROOT -or -not (Test-Path $env:VCPKG_INSTALLATION_ROOT)) {
+            git clone https://github.com/Microsoft/vcpkg.git C:\vcpkg
+            & C:\vcpkg\bootstrap-vcpkg.bat
+            $vcpkgRoot = "C:\vcpkg"
+          } else {
+            $vcpkgRoot = $env:VCPKG_INSTALLATION_ROOT
+          }
+          & "$vcpkgRoot\vcpkg.exe" install libusb ffmpeg libsodium --triplet x64-windows
+          "VCPKG_ROOT=$vcpkgRoot" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Build and package Windows zip
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          .\pack-for-windows.ps1
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: aviateur-windows-x86_64
+          path: dist/*.zip
+          if-no-files-found: error
+
+  release:
+    needs: [build-linux, build-windows]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.create_release)
+
+    steps:
+      - name: Download release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.build-linux.outputs.version }}
+          name: Aviateur ${{ needs.build-linux.outputs.version }}
+          files: dist/*
+          generate_release_notes: true
