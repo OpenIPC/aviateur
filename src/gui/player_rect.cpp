@@ -58,6 +58,27 @@ void PlayerRect::on_ready() {
 
     auto context = get_context();
 
+    if (auto pending_update = GuiInterface::Instance().ConsumePendingUpdateResult()) {
+        if (pending_update->result.success) {
+            if (pending_update->result.has_update) {
+                GuiInterface::Instance().PutLog(LogLevel::Info,
+                                                "New release available: {} ({})",
+                                                pending_update->result.latest_version,
+                                                pending_update->result.release_url);
+                update_banner_->show_update(pending_update->result.latest_version, pending_update->result.release_url);
+            } else if (pending_update->manual_check) {
+                show_green_tip(context->translation_server->get_translation("up to date"));
+            }
+        } else {
+            GuiInterface::Instance().PutLog(LogLevel::Warn,
+                                            "Update check failed: {}",
+                                            pending_update->result.error_message);
+            if (pending_update->manual_check) {
+                show_red_tip(context->translation_server->get_translation("update check failed"));
+            }
+        }
+    }
+
     auto show_hide_button = std::make_shared<vecgui::Button>();
     add_child(show_hide_button);
     show_hide_button->set_anchor_flag(vecgui::AnchorFlag::FullRect);
@@ -377,6 +398,12 @@ void PlayerRect::on_ready() {
 
     auto onUrlStreamShouldStop = [this] { stop_playing(); };
     GuiInterface::Instance().on_url_stream_should_stop.connect(onUrlStreamShouldStop);
+
+    update_banner_ = std::make_shared<UpdateBanner>();
+    update_banner_->set_anchor_flag(vecgui::AnchorFlag::CenterTop);
+    add_child(update_banner_);
+
+    GuiInterface::Instance().CheckForUpdatesAsync(false);
 }
 
 void PlayerRect::on_update(double dt) {
@@ -402,6 +429,27 @@ void PlayerRect::on_update(double dt) {
     }
 
     auto context = get_context();
+
+    if (auto pending_update = GuiInterface::Instance().ConsumePendingUpdateResult()) {
+        if (pending_update->result.success) {
+            if (pending_update->result.has_update) {
+                GuiInterface::Instance().PutLog(LogLevel::Info,
+                                                "New release available: {} ({})",
+                                                pending_update->result.latest_version,
+                                                pending_update->result.release_url);
+                update_banner_->show_update(pending_update->result.latest_version, pending_update->result.release_url);
+            } else if (pending_update->manual_check) {
+                show_green_tip(context->translation_server->get_translation("up to date"));
+            }
+        } else {
+            GuiInterface::Instance().PutLog(LogLevel::Warn,
+                                            "Update check failed: {}",
+                                            pending_update->result.error_message);
+            if (pending_update->manual_check) {
+                show_red_tip(context->translation_server->get_translation("update check failed"));
+            }
+        }
+    }
 
     if (player_) {
         player_->update(dt);

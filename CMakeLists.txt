@@ -118,11 +118,22 @@ if (WIN32)
             ${FFMPEG_LIBRARIES}
             ws2_32
             mswsock
+            winhttp
             PkgConfig::LIBUSB
             unofficial-sodium::sodium
             devourer
             vecgui
             SDL3::SDL3-static
+    )
+elseif (APPLE)
+    target_link_libraries(${PROJECT_NAME} PRIVATE
+            PkgConfig::LIBAV
+            PkgConfig::LIBSODIUM
+            devourer
+            vecgui
+            SDL3::SDL3-static
+            pcap
+            "-framework Foundation"
     )
 else ()
     target_link_libraries(${PROJECT_NAME} PRIVATE

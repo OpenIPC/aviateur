@@ -66,3 +66,9 @@ link id,Link ID,链路 ID
 hw decoding failed,Hardware decoding failed. Using software decoding,硬件解码失败，改用软件解码
 recording segment saved,Recording segment saved,录制分段已保存
 reset,Reset,重置
+new version available,"New version available: ","发现新版本："
+view release,View release,前往下载
+check update,Check update,检查更新
+checking update,Checking for updates...,正在检查更新...
+up to date,Already up to date,已是最新版本
+update check failed,Failed to check for updates,检查更新失败

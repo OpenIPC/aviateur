@@ -6,17 +6,21 @@
 #include <vecgui/servers/translation_server.h>
 
 #include <algorithm>
+#include <atomic>
 #include <filesystem>
 #include <fstream>
 #include <future>
+#include <mutex>
 #include <nlohmann/json.hpp>
+#include <optional>
+#include <thread>
 
 #ifdef __linux__
     #include <pwd.h>
     #include <unistd.h>
-    #include <optional>
 #endif
 
+#include "gui/update_checker.h"
 #include "wifi/wfbng_link.h"
 
 #define CONFIG_FILE "config.ini"
@@ -603,6 +607,36 @@ public:
 
     void EmitUrlStreamShouldStop() const {
         on_url_stream_should_stop.emit();
+    }
+
+    struct PendingUpdateResult {
+        UpdateCheckResult result;
+        bool manual_check = false;
+    };
+
+    std::atomic<bool> update_check_in_progress_{false};
+    std::mutex update_mutex_;
+    std::optional<PendingUpdateResult> pending_update_result_;
+
+    void CheckForUpdatesAsync(bool manual = false) {
+        if (update_check_in_progress_.exchange(true)) {
+            return;
+        }
+        std::thread([this, manual] {
+            UpdateCheckResult res = check_for_updates_sync();
+            {
+                std::lock_guard lock(update_mutex_);
+                pending_update_result_ = PendingUpdateResult{std::move(res), manual};
+            }
+            update_check_in_progress_.store(false);
+        }).detach();
+    }
+
+    std::optional<PendingUpdateResult> ConsumePendingUpdateResult() {
+        std::lock_guard lock(update_mutex_);
+        auto res = std::move(pending_update_result_);
+        pending_update_result_.reset();
+        return res;
     }
 };
 

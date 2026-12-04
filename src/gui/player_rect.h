@@ -4,6 +4,7 @@
 
 #include "../player/video_player.h"
 #include "tip_label.h"
+#include "update_banner.h"
 
 class SignalBar;
 class GstDecoder;
@@ -26,6 +27,8 @@ public:
     std::shared_ptr<vecgui::RenderImage> render_image_;
 
     std::shared_ptr<TipLabel> tip_label_;
+
+    std::shared_ptr<UpdateBanner> update_banner_;
 
     bool is_recording = false;
 

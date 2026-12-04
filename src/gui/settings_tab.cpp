@@ -3,8 +3,7 @@
 #include <vecgui/resources/default_resource.h>
 #include <vecgui/resources/theme.h>
 
-constexpr const char* AVIATEUR_VERSION_NUM = "0.4.3";
-constexpr const char* AVIATEUR_REPO_URL = "https://github.com/OpenIPC/aviateur";
+#include "update_checker.h"
 
 void SettingsContainer::on_ready() {
     set_margin_all(8);
@@ -186,6 +185,19 @@ void SettingsContainer::on_ready() {
         about_container->add_child(version_label);
         version_label->set_text(context->translation_server->get_translation("version") +
                                 std::string(AVIATEUR_VERSION_NUM));
+    }
+
+    {
+        auto check_update_button = std::make_shared<vecgui::Button>();
+        check_update_button->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
+        about_container->add_child(check_update_button);
+        check_update_button->set_text(context->translation_server->get_translation("check update"));
+
+        auto callback = [context] {
+            GuiInterface::Instance().ShowTip(context->translation_server->get_translation("checking update"), false);
+            GuiInterface::Instance().CheckForUpdatesAsync(true);
+        };
+        check_update_button->on_triggered.connect(callback);
     }
 
     {
