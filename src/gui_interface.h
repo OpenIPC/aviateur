@@ -14,6 +14,7 @@
 #ifdef __linux__
     #include <pwd.h>
     #include <unistd.h>
+    #include <optional>
 #endif
 
 #include "wifi/wfbng_link.h"

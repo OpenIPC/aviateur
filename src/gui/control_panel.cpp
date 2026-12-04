@@ -1,6 +1,7 @@
 #include "control_panel.h"
 
 #include <vecgui/resources/default_resource.h>
+#include <optional>
 
 #include "settings_tab.h"
 

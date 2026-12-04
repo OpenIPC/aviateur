@@ -1,6 +1,7 @@
 #pragma once
 
 #include <vecgui/app.h>
+#include <optional>
 
 #include "../gui_interface.h"
 
