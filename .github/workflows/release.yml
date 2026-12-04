@@ -22,23 +22,16 @@ permissions:
 jobs:
   build-linux:
     runs-on: ubuntu-24.04
-    container: debian:12
     outputs:
       version: ${{ steps.meta.outputs.version }}
 
     steps:
-      - name: Install base tools
-        run: |
-          apt-get update
-          apt-get install -y git ca-certificates
-
       - name: Checkout repository
         uses: actions/checkout@v6
 
       - name: Checkout submodules (skip devourer's nested submodules)
         shell: bash
         run: |
-          git config --global --add safe.directory '*'
           git submodule update --init --recursive -- 3rd/json 3rd/mINI 3rd/SDL 3rd/vecgui
           git submodule update --init -- 3rd/devourer
 
@@ -57,8 +50,9 @@ jobs:
 
       - name: Install dependency libraries
         run: |
-          apt-get install -y \
-            build-essential cmake pkg-config file wget curl \
+          sudo apt-get update
+          sudo apt-get install -y \
+            cmake pkg-config file wget curl \
             libavformat-dev libavcodec-dev libswresample-dev libswscale-dev libavutil-dev \
             libusb-1.0-0-dev libsodium-dev xorg-dev libpcap-dev libtbb-dev libvulkan-dev
 
