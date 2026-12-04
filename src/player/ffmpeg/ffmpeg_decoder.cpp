@@ -537,9 +537,9 @@ AVCodecContext *FfmpegDecoder::openHwDecoder(const AVCodecParameters *codecpar,
         const auto decoderName = std::string(av_hwdevice_get_type_name(config->device_type));
         GuiInterface::Instance().PutLog(LogLevel::Info, "Configuring hardware decoder: " + decoderName);
 
-        std::ostringstream oss;
-        oss << "Hardware acceleration pixel format: " << config->pix_fmt;
-        GuiInterface::Instance().PutLog(LogLevel::Info, oss.str());
+        GuiInterface::Instance().PutLog(LogLevel::Info,
+                                        "Hardware acceleration pixel format: {}",
+                                        static_cast<int>(config->pix_fmt));
 
         AVCodecContext *ctx = allocContext(swCodec);
         if (!ctx) {

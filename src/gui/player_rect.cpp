@@ -433,15 +433,14 @@ void PlayerRect::on_update(double dt) {
         int minutes = (total_seconds % 3600) / 60;
         int seconds = total_seconds % 60;
 
-        std::ostringstream ss;
-        ss << context->translation_server->get_translation("recording") << ": ";
+        std::string text = context->translation_server->get_translation("recording") + ": ";
         if (hours > 0) {
-            ss << hours << ":";
+            text += std::format("{}:{:02}:{:02}", hours, minutes, seconds);
+        } else {
+            text += std::format("{:02}:{:02}", minutes, seconds);
         }
-        ss << std::setw(2) << std::setfill('0') << minutes << ":";
-        ss << std::setw(2) << std::setfill('0') << seconds;
 
-        record_status_label_->set_text(ss.str());
+        record_status_label_->set_text(text);
     }
 
     {
