@@ -21,6 +21,8 @@
 #endif
 
 #include "gui/update_checker.h"
+#include "majestic/majestic_client.h"
+#include "wifi/apfpv_link.h"
 #include "wifi/wfbng_link.h"
 
 #define CONFIG_FILE "config.ini"
@@ -42,6 +44,16 @@
 #define CONFIG_LOCALHOST_PORT "port"
 #define CONFIG_LOCALHOST_CODEC "codec"
 
+#define CONFIG_APFPV "apfpv"
+#define APFPV_PORT "port"
+#define APFPV_CODEC "codec"
+#define APFPV_DRONE_ADDRESS "drone_address"
+#define APFPV_MAJESTIC_USER "majestic_user"
+#define APFPV_MAJESTIC_PASSWORD "majestic_password"
+
+/// APFPV codec choices. "Auto" detects the codec from the stream.
+constexpr std::array APFPV_CODECS{"Auto", "H264", "H265"};
+
 #define CONFIG_SETTINGS "settings"
 #define CONFIG_SETTINGS_LANG "language"
 #define CONFIG_SETTINGS_DARK_MODE "dark_mode"
@@ -52,7 +64,7 @@
 constexpr auto LOGGER_MODULE = "Aviateur";
 
 /// Bump this if the config structure changes.
-constexpr auto CONFIG_VERSION_NUM = 9;
+constexpr auto CONFIG_VERSION_NUM = 10;
 
 const vecgui::ColorU GREEN = vecgui::ColorU(78, 135, 82);
 const vecgui::ColorU RED = vecgui::ColorU(201, 79, 79);
@@ -145,6 +157,7 @@ public:
     ~GuiInterface() = default;
 
     std::shared_ptr<WfbngLink> link_;
+    std::shared_ptr<ApfpvLink> apfpv_link_;
 
     void init() {
 #ifdef _WIN32
@@ -290,6 +303,12 @@ public:
             ini[CONFIG_LOCALHOST][CONFIG_LOCALHOST_PORT] = "5600";
             ini[CONFIG_LOCALHOST][CONFIG_LOCALHOST_CODEC] = "H264";
 
+            ini[CONFIG_APFPV][APFPV_PORT] = std::to_string(APFPV_DEFAULT_PORT);
+            ini[CONFIG_APFPV][APFPV_CODEC] = "Auto";
+            ini[CONFIG_APFPV][APFPV_DRONE_ADDRESS] = "192.168.0.1";
+            ini[CONFIG_APFPV][APFPV_MAJESTIC_USER] = "root";
+            ini[CONFIG_APFPV][APFPV_MAJESTIC_PASSWORD] = "12345";
+
             ini[CONFIG_SETTINGS][CONFIG_SETTINGS_LANG] = "en";
 #ifdef __APPLE__
             ini[CONFIG_SETTINGS][CONFIG_SETTINGS_RENDER_BACKEND] = "metal";
@@ -390,6 +409,53 @@ public:
         return true;
     }
 
+    /// Receive APFPV video on UDP `port` and relay it to the player. `codec` "Auto" detects it from the stream.
+    /// `drone_address` locates the Wi-Fi interface for the link score bar.
+    static bool StartApfpv(int port, const std::string &codec, const std::string &drone_address) {
+        Instance().forward_port_.reset();
+        Instance().playerPort = GetFreePort(DEFAULT_PORT);
+        Instance().rtpPktCount_ = 0;
+
+        Instance().PutLog(LogLevel::Info, "Using port: {}", Instance().playerPort);
+
+        ApfpvLink::Callbacks callbacks;
+        callbacks.on_stream = [](const std::string &stream_codec, int payload_type) {
+            Instance().NotifyRtpStream(payload_type, 0, Instance().playerPort, stream_codec);
+        };
+        callbacks.on_packet = [] { Instance().rtpPktCount_++; };
+        callbacks.on_log = [](bool is_error, const std::string &message) {
+            Instance().PutLog(is_error ? LogLevel::Error : LogLevel::Info, "{}", message);
+        };
+
+        std::optional<std::string> codec_override;
+        if (codec != "Auto") {
+            codec_override = codec;
+        }
+
+        auto link = std::make_shared<ApfpvLink>(std::move(callbacks));
+        if (!link->start(port, Instance().playerPort, codec_override, drone_address)) {
+            return false;
+        }
+        Instance().apfpv_link_ = link;
+        return true;
+    }
+
+    static void StopApfpv() {
+        if (Instance().apfpv_link_) {
+            Instance().apfpv_link_->stop();
+        }
+        Instance().apfpv_link_.reset();
+        Instance().EmitUrlStreamShouldStop();
+    }
+
+    /// The running link the HUD reads from, or null.
+    std::shared_ptr<VideoLink> GetActiveLink() const {
+        if (link_) {
+            return link_;
+        }
+        return apfpv_link_;
+    }
+
     static void EnableAlink(bool enable) {
         Instance().PutLog(LogLevel::Info, "Enable alink: {}", enable);
 
@@ -406,6 +472,49 @@ public:
         if (Instance().link_) {
             Instance().link_->set_alink_tx_power(power);
         }
+    }
+
+    /// Creates the Majestic client used by later reads and writes. Replaces any previous client.
+    static void MajesticConnect(const std::string &host, const std::string &user, const std::string &password) {
+        MajesticClient::Options options;
+        options.host = host;
+        options.user = user;
+        options.password = password;
+        Instance().majestic_client_ = std::make_shared<MajesticClient>(options);
+    }
+
+    /// Reads the drone config on a worker thread. Result arrives via on_majestic_config.
+    static void MajesticReadConfig() {
+        auto client = Instance().majestic_client_;
+        if (!client) {
+            return;
+        }
+        std::thread([client] {
+            auto result = client->read_config();
+            if (!result.ok) {
+                Instance().PutLog(LogLevel::Error, result.error);
+            }
+            Instance().EmitMajesticConfig(result.ok, result.error, result.config);
+        }).detach();
+    }
+
+    /// Writes changed keys on a worker thread. Result arrives via on_majestic_write.
+    static void MajesticWriteConfig(const nlohmann::json &changes) {
+        auto client = Instance().majestic_client_;
+        if (!client) {
+            return;
+        }
+        std::thread([client, changes] {
+            bool was_legacy = client->is_legacy();
+            auto result = client->write_config(changes);
+            if (!was_legacy && client->is_legacy()) {
+                Instance().PutLog(LogLevel::Warn, "Majestic has no config API, using legacy mj-settings.cgi");
+            }
+            if (!result.ok) {
+                Instance().PutLog(LogLevel::Error, result.error);
+            }
+            Instance().EmitMajesticWrite(result.ok, result.error, result.mismatched_keys);
+        }).detach();
     }
 
     static std::string BuildSdp(const std::string &codec, int payloadType, int port) {
@@ -543,8 +652,6 @@ public:
 
     bool config_file_exists = true;
 
-    bool is_using_wifi = true;
-
     // float link_quality_ = 0; // Percentage
     // float packet_loss_ = 0;  // Percentage
     int drone_fec_level_ = 0;
@@ -557,6 +664,8 @@ public:
 
     bool use_vulkan_ = false;
 
+    std::shared_ptr<MajesticClient> majestic_client_;
+
     // Signals.
     vecgui::Signal<LogLevel, std::string> on_log;
     vecgui::Signal<std::string, bool> on_tip;
@@ -568,6 +677,9 @@ public:
     vecgui::Signal<uint64_t> on_bitrate_update;
     vecgui::Signal<uint32_t, uint32_t, float, std::string> on_decoder_ready;
     vecgui::Signal<> on_url_stream_should_stop;
+
+    vecgui::Signal<bool, std::string, nlohmann::json> on_majestic_config;
+    vecgui::Signal<bool, std::string, std::vector<std::string>> on_majestic_write;
 
     void EmitLog(LogLevel level, std::string msg) const {
         on_log.emit(level, std::move(msg));
@@ -603,6 +715,14 @@ public:
 
     void EmitDecoderReady(uint32_t width, uint32_t height, float videoFps, std::string decoder_name) const {
         on_decoder_ready.emit(width, height, videoFps, std::move(decoder_name));
+    }
+
+    void EmitMajesticConfig(bool ok, std::string error, nlohmann::json config) const {
+        on_majestic_config.emit(ok, std::move(error), std::move(config));
+    }
+
+    void EmitMajesticWrite(bool ok, std::string error, std::vector<std::string> mismatched_keys) const {
+        on_majestic_write.emit(ok, std::move(error), std::move(mismatched_keys));
     }
 
     void EmitUrlStreamShouldStop() const {

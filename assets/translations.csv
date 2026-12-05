@@ -46,6 +46,24 @@ codec,Codec,编码
 dark mode,Dark mode,黑暗模式
 default,Default,默认
 packet loss,Packet loss,丢包
+jitter,Jitter,抖动
+apfpv,APFPV,APFPV
+drone address,Drone address,无人机地址
+majestic user,Majestic user,Majestic 用户
+majestic password,Majestic password,Majestic 密码
+apfpv no packets,"No video on this UDP port. Check that the drone is connected and the firewall allows inbound UDP.","此 UDP 端口没有收到视频。请检查无人机连接以及防火墙是否允许 UDP 入站。"
+drone settings,Drone settings,无人机设置
+loading,Loading...,加载中...
+saving,Saving...,保存中...
+save,Save,保存
+save anyway,Save anyway,仍然保存
+cancel,Cancel,取消
+drone settings loaded,Loaded from drone,已从无人机读取
+drone settings read failed,Read failed,读取失败
+drone settings saved,Drone settings saved,无人机设置已保存
+drone settings save failed,Saving drone settings failed,无人机设置保存失败
+drone settings unchanged,No changes to save,没有需要保存的更改
+drone settings cut video,"Changing codec, size, or server cuts the video. Save anyway?","更改编码、分辨率或服务器会中断视频。仍然保存吗？"
 restart app to take effect,Restart app to take effect,重启应用生效
 codec backend,Codec backend,编解码后端
 render backend,Render backend,渲染后端
