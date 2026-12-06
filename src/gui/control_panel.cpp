@@ -75,7 +75,7 @@ void ControlPanel::on_ready() {
     {
         auto margin_container = std::make_shared<vecgui::MarginContainer>();
         margin_container->set_margin_all(8);
-        margin_container->name = get_context()->translation_server->get_translation("channel");
+        margin_container->name = get_context()->translation_server->get_translation("WFB-ng");
         tab_container_->add_child(margin_container);
 
         auto top_vbox = std::make_shared<vecgui::VBoxContainer>();
@@ -289,9 +289,8 @@ void ControlPanel::on_ready() {
         {
             forward_con = std::make_shared<vecgui::CollapseContainer>(vecgui::CollapseButtonType::Check);
             forward_con->set_custom_minimum_size({0, button_height});
-            forward_con->set_title(get_context()->translation_server->get_translation("forward"));
+            forward_con->set_title(get_context()->translation_server->get_translation("forward rtp"));
             forward_con->set_collapse(true);
-            forward_con->set_highlight_color(vecgui::ColorU(147, 115, 165));
             channel_grid_->add_child(forward_con);
 
             auto vbox_container = std::make_shared<vecgui::VBoxContainer>();
