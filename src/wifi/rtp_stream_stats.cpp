@@ -64,8 +64,10 @@ bool RtpCodecDetector::looks_like_h265(const uint8_t *payload, size_t size) {
     }
     const int type = (payload[0] >> 1) & 0x3F;
     const bool valid_type = type <= 40 || type == 48 || type == 49;
-    // Second byte: layer id 0, temporal id plus one = 1.
-    return valid_type && payload[1] == 0x01;
+    // Layer id spans both bytes and must be 0. Temporal id plus one (low 3 bits) must be nonzero.
+    const int layer_id = ((payload[0] & 0x01) << 5) | (payload[1] >> 3);
+    const int temporal_id_plus1 = payload[1] & 0x07;
+    return valid_type && layer_id == 0 && temporal_id_plus1 != 0;
 }
 
 bool RtpCodecDetector::looks_like_h264(const uint8_t *payload, size_t size) {
