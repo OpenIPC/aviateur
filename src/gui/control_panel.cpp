@@ -1,6 +1,7 @@
 #include "control_panel.h"
 
 #include <vecgui/resources/default_resource.h>
+#include <charconv>
 #include <optional>
 
 #include "settings_tab.h"
@@ -595,11 +596,14 @@ void ControlPanel::on_ready() {
                     ini[APFPV_PORT] = apfpv_port_edit_->get_text();
                     ini[APFPV_DRONE_ADDRESS] = apfpv_drone_address_edit_->get_text();
 
-                    if (ini[APFPV_PORT].empty()) {
+                    int port = 0;
+                    const auto &port_text = ini[APFPV_PORT];
+                    const auto [end, ec] = std::from_chars(port_text.data(), port_text.data() + port_text.size(), port);
+
+                    if (ec != std::errc() || end != port_text.data() + port_text.size() || port < 1 || port > 65535) {
                         GuiInterface::Instance().ShowTip("Invalid port", true);
                         start = false;
-                    } else if (!GuiInterface::StartApfpv(
-                                   std::stoi(ini[APFPV_PORT]), ini[APFPV_CODEC], ini[APFPV_DRONE_ADDRESS])) {
+                    } else if (!GuiInterface::StartApfpv(port, ini[APFPV_CODEC], ini[APFPV_DRONE_ADDRESS])) {
                         GuiInterface::Instance().ShowTip("Failed to bind UDP port " + ini[APFPV_PORT], true);
                         start = false;
                     } else {
