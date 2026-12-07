@@ -92,7 +92,6 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE
 add_subdirectory(src/gui)
 add_subdirectory(src/player)
 add_subdirectory(src/wifi)
-add_subdirectory(src/majestic)
 
 if (WIN32)
     string(APPEND CMAKE_CXX_FLAGS " /utf-8")
@@ -145,17 +144,6 @@ else ()
             SDL3::SDL3-static
             pcap
     )
-endif ()
-
-option(AVIATEUR_BUILD_TESTS "Build unit tests" OFF)
-if (AVIATEUR_BUILD_TESTS AND NOT WIN32)
-    enable_testing()
-    add_executable(majestic_client_test
-            tests/majestic_client_test.cpp
-            src/majestic/majestic_client.cpp
-    )
-    target_include_directories(majestic_client_test PRIVATE "src" "3rd/json/include")
-    add_test(NAME majestic_client_test COMMAND majestic_client_test)
 endif ()
 
 # Deployment
