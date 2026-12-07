@@ -71,6 +71,13 @@ void ControlPanel::update_apfpv_start_button_looking(bool start_status) const {
     }
 }
 
+void ControlPanel::stop_if_running(const std::shared_ptr<vecgui::Button> &play_button) const {
+    if (play_button &&
+        play_button->get_text() == get_context()->translation_server->get_translation("stop") + " (F5)") {
+        play_button->trigger();
+    }
+}
+
 void ControlPanel::on_ready() {
     auto &ini = GuiInterface::Instance().ini_;
     dongle_name_ = ini[CONFIG_WIFI][WIFI_DEVICE];
@@ -406,6 +413,8 @@ void ControlPanel::on_ready() {
                 GuiInterface::Instance().link_.reset();
 
                 if (start) {
+                    stop_if_running(apfpv_play_button_);
+
                     bool started_successfully = true;
 
                     if (dongle_name_.has_value()) {
@@ -579,6 +588,9 @@ void ControlPanel::on_ready() {
                              get_context()->translation_server->get_translation("start") + " (F5)";
 
                 if (start) {
+                    stop_if_running(play_button_);
+                    stop_if_running(play_port_button_);
+
                     auto &ini = GuiInterface::Instance().ini_[CONFIG_APFPV];
                     ini[APFPV_PORT] = apfpv_port_edit_->get_text();
                     ini[APFPV_DRONE_ADDRESS] = apfpv_drone_address_edit_->get_text();
@@ -693,6 +705,8 @@ void ControlPanel::on_ready() {
                              get_context()->translation_server->get_translation("start") + " (F5)";
 
                 if (start) {
+                    stop_if_running(apfpv_play_button_);
+
                     std::string port = local_listener_port_edit_->get_text();
 
                     GuiInterface::Instance().NotifyRtpStream(96,

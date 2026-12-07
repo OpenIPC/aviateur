@@ -57,6 +57,9 @@ public:
 
     void update_apfpv_start_button_looking(bool start_status) const;
 
+    /// Presses `play_button` if it currently shows "stop". Modes share one player, so only one may run.
+    void stop_if_running(const std::shared_ptr<vecgui::Button> &play_button) const;
+
     void on_ready() override;
 
     void on_input(vecgui::InputEvent& event) override;
