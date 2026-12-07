@@ -9,6 +9,8 @@ namespace {
 constexpr int POLL_TIMEOUT_MS = 100;
 constexpr int RX_BUFFER_SIZE = 4 * 1024 * 1024;
 constexpr size_t MAX_DATAGRAM_SIZE = 65536;
+// Another sender is accepted only after the current one has been silent this long.
+constexpr auto SOURCE_TIMEOUT = std::chrono::seconds(1);
 
 } // namespace
 
@@ -152,6 +154,7 @@ void ApfpvLink::run() {
     RtpStreamStats stats;
     bool stream_announced = false;
     uint32_t last_source = 0;
+    RtpStreamStats::Clock::time_point last_source_arrival{};
 
     while (!should_stop_) {
         pollfd fds{};
@@ -170,7 +173,11 @@ void ApfpvLink::run() {
                                        &source_len);
             const auto arrival = RtpStreamStats::Clock::now();
 
-            if (size > 0) {
+            const auto info = size > 0 ? parse_rtp(buffer.data(), static_cast<size_t>(size)) : std::nullopt;
+            // Drop non-RTP datagrams, and datagrams from other senders while the current one is active.
+            if (info && (source.sin_addr.s_addr == last_source || arrival - last_source_arrival > SOURCE_TIMEOUT)) {
+                last_source_arrival = arrival;
+
                 // Forward unchanged. FFmpeg reads the stream through the SDP announced in on_stream.
                 wfb_sendto(tx_socket_,
                            buffer.data(),
@@ -179,41 +186,38 @@ void ApfpvLink::run() {
                            reinterpret_cast<sockaddr *>(&player_addr),
                            sizeof(player_addr));
 
-                const auto info = parse_rtp(buffer.data(), static_cast<size_t>(size));
-                if (info) {
-                    if (callbacks_.on_packet) {
-                        callbacks_.on_packet();
-                    }
+                if (callbacks_.on_packet) {
+                    callbacks_.on_packet();
+                }
 
-                    if (source.sin_addr.s_addr != last_source) {
-                        last_source = source.sin_addr.s_addr;
-                        char address[INET_ADDRSTRLEN] = {};
-                        inet_ntop(AF_INET, &source.sin_addr, address, sizeof(address));
-                        {
-                            std::lock_guard lock(drone_address_mutex_);
-                            drone_address_ = address;
-                        }
-                        log(false, std::string("APFPV drone address: ") + address);
+                if (source.sin_addr.s_addr != last_source) {
+                    last_source = source.sin_addr.s_addr;
+                    char address[INET_ADDRSTRLEN] = {};
+                    inet_ntop(AF_INET, &source.sin_addr, address, sizeof(address));
+                    {
+                        std::lock_guard lock(drone_address_mutex_);
+                        drone_address_ = address;
                     }
+                    log(false, std::string("APFPV drone address: ") + address);
+                }
 
-                    if (!stats.on_packet(*info, arrival)) {
-                        log(false, "APFPV stream SSRC changed");
-                        stream_announced = false;
-                        detector.reset();
+                if (!stats.on_packet(*info, arrival)) {
+                    log(false, "APFPV stream SSRC changed");
+                    stream_announced = false;
+                    detector.reset();
+                }
+
+                if (!stream_announced) {
+                    auto codec = codec_override_;
+                    if (!codec) {
+                        codec = detector.feed(buffer.data(), static_cast<size_t>(size));
                     }
-
-                    if (!stream_announced) {
-                        auto codec = codec_override_;
-                        if (!codec) {
-                            codec = detector.feed(buffer.data(), static_cast<size_t>(size));
-                        }
-                        if (codec) {
-                            stream_announced = true;
-                            log(false,
-                                "APFPV stream: " + *codec + ", payload type " + std::to_string(info->payload_type));
-                            if (callbacks_.on_stream) {
-                                callbacks_.on_stream(*codec, info->payload_type);
-                            }
+                    if (codec) {
+                        stream_announced = true;
+                        log(false,
+                            "APFPV stream: " + *codec + ", payload type " + std::to_string(info->payload_type));
+                        if (callbacks_.on_stream) {
+                            callbacks_.on_stream(*codec, info->payload_type);
                         }
                     }
                 }
