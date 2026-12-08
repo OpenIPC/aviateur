@@ -21,6 +21,7 @@
 #endif
 
 #include "gui/update_checker.h"
+#include "wifi/apfpv_link.h"
 #include "wifi/wfbng_link.h"
 
 #define CONFIG_FILE "config.ini"
@@ -42,6 +43,14 @@
 #define CONFIG_LOCALHOST_PORT "port"
 #define CONFIG_LOCALHOST_CODEC "codec"
 
+#define CONFIG_APFPV "apfpv"
+#define APFPV_PORT "port"
+#define APFPV_CODEC "codec"
+#define APFPV_DRONE_ADDRESS "drone_address"
+
+/// APFPV codec choices. "Auto" detects the codec from the stream.
+constexpr std::array APFPV_CODECS{"Auto", "H264", "H265"};
+
 #define CONFIG_SETTINGS "settings"
 #define CONFIG_SETTINGS_LANG "language"
 #define CONFIG_SETTINGS_DARK_MODE "dark_mode"
@@ -52,7 +61,7 @@
 constexpr auto LOGGER_MODULE = "Aviateur";
 
 /// Bump this if the config structure changes.
-constexpr auto CONFIG_VERSION_NUM = 9;
+constexpr auto CONFIG_VERSION_NUM = 10;
 
 const vecgui::ColorU GREEN = vecgui::ColorU(78, 135, 82);
 const vecgui::ColorU RED = vecgui::ColorU(201, 79, 79);
@@ -145,6 +154,7 @@ public:
     ~GuiInterface() = default;
 
     std::shared_ptr<WfbngLink> link_;
+    std::shared_ptr<ApfpvLink> apfpv_link_;
 
     void init() {
 #ifdef _WIN32
@@ -290,6 +300,10 @@ public:
             ini[CONFIG_LOCALHOST][CONFIG_LOCALHOST_PORT] = "5600";
             ini[CONFIG_LOCALHOST][CONFIG_LOCALHOST_CODEC] = "H264";
 
+            ini[CONFIG_APFPV][APFPV_PORT] = std::to_string(APFPV_DEFAULT_PORT);
+            ini[CONFIG_APFPV][APFPV_CODEC] = "Auto";
+            ini[CONFIG_APFPV][APFPV_DRONE_ADDRESS] = "192.168.0.1";
+
             ini[CONFIG_SETTINGS][CONFIG_SETTINGS_LANG] = "en";
 #ifdef __APPLE__
             ini[CONFIG_SETTINGS][CONFIG_SETTINGS_RENDER_BACKEND] = "metal";
@@ -388,6 +402,53 @@ public:
         }
         Instance().link_.reset();
         return true;
+    }
+
+    /// Receive APFPV video on UDP `port` and relay it to the player. `codec` "Auto" detects it from the stream.
+    /// `drone_address` locates the Wi-Fi interface for the link score bar.
+    static bool StartApfpv(int port, const std::string &codec, const std::string &drone_address) {
+        Instance().forward_port_.reset();
+        Instance().playerPort = GetFreePort(DEFAULT_PORT);
+        Instance().rtpPktCount_ = 0;
+
+        Instance().PutLog(LogLevel::Info, "Using port: {}", Instance().playerPort);
+
+        ApfpvLink::Callbacks callbacks;
+        callbacks.on_stream = [](const std::string &stream_codec, int payload_type) {
+            Instance().NotifyRtpStream(payload_type, 0, Instance().playerPort, stream_codec);
+        };
+        callbacks.on_packet = [] { Instance().rtpPktCount_++; };
+        callbacks.on_log = [](bool is_error, const std::string &message) {
+            Instance().PutLog(is_error ? LogLevel::Error : LogLevel::Info, "{}", message);
+        };
+
+        std::optional<std::string> codec_override;
+        if (codec != "Auto") {
+            codec_override = codec;
+        }
+
+        auto link = std::make_shared<ApfpvLink>(std::move(callbacks));
+        if (!link->start(port, Instance().playerPort, codec_override, drone_address)) {
+            return false;
+        }
+        Instance().apfpv_link_ = link;
+        return true;
+    }
+
+    static void StopApfpv() {
+        if (Instance().apfpv_link_) {
+            Instance().apfpv_link_->stop();
+        }
+        Instance().apfpv_link_.reset();
+        Instance().EmitUrlStreamShouldStop();
+    }
+
+    /// The running link the HUD reads from, or null.
+    std::shared_ptr<VideoLink> GetActiveLink() const {
+        if (link_) {
+            return link_;
+        }
+        return apfpv_link_;
     }
 
     static void EnableAlink(bool enable) {
@@ -542,8 +603,6 @@ public:
     bool dark_mode_ = false;
 
     bool config_file_exists = true;
-
-    bool is_using_wifi = true;
 
     // float link_quality_ = 0; // Percentage
     // float packet_loss_ = 0;  // Percentage

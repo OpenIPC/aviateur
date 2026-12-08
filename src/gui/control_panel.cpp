@@ -1,6 +1,7 @@
 #include "control_panel.h"
 
 #include <vecgui/resources/default_resource.h>
+#include <charconv>
 #include <optional>
 
 #include "settings_tab.h"
@@ -50,6 +51,32 @@ void ControlPanel::update_start_button_looking(std::shared_ptr<vecgui::Button> p
 
 void ControlPanel::update_adapter_start_button_looking(bool start_status) const {
     update_start_button_looking(play_button_, start_status);
+}
+
+void ControlPanel::update_apfpv_start_button_looking(bool start_status) const {
+    apfpv_play_button_->theme_override_normal = vecgui::StyleBox();
+    apfpv_play_button_->theme_override_pressed = vecgui::StyleBox();
+
+    auto context = get_context();
+
+    if (!start_status) {
+        apfpv_play_button_->theme_override_normal.value().bg_color = RED;
+        apfpv_play_button_->theme_override_pressed.value().bg_color = RED;
+        apfpv_play_button_->set_text(context->translation_server->get_translation("stop") + " (F5)");
+        apfpv_item_mask_->show();
+    } else {
+        apfpv_play_button_->theme_override_normal.value().bg_color = GREEN;
+        apfpv_play_button_->theme_override_pressed.value().bg_color = GREEN;
+        apfpv_play_button_->set_text(context->translation_server->get_translation("start") + " (F5)");
+        apfpv_item_mask_->hide();
+    }
+}
+
+void ControlPanel::stop_if_running(const std::shared_ptr<vecgui::Button> &play_button) const {
+    if (play_button &&
+        play_button->get_text() == get_context()->translation_server->get_translation("stop") + " (F5)") {
+        play_button->trigger();
+    }
 }
 
 void ControlPanel::on_ready() {
@@ -383,10 +410,11 @@ void ControlPanel::on_ready() {
                 bool start =
                     play_button_->get_text() == get_context()->translation_server->get_translation("start") + " (F5)";
 
-                GuiInterface::Instance().is_using_wifi = true;
                 GuiInterface::Instance().link_.reset();
 
                 if (start) {
+                    stop_if_running(apfpv_play_button_);
+
                     bool started_successfully = true;
 
                     if (dongle_name_.has_value()) {
@@ -449,6 +477,147 @@ void ControlPanel::on_ready() {
             play_button_->on_triggered.connect(callback1);
             play_button_->set_container_sizing_v(vecgui::ContainerSizingFlag::ShrinkEnd);
             top_vbox->add_child(play_button_);
+        }
+    }
+
+    // APFPV tab
+    {
+        auto &apfpv_ini = GuiInterface::Instance().ini_[CONFIG_APFPV];
+
+        auto margin_container = std::make_shared<vecgui::MarginContainer>();
+        margin_container->set_margin_all(8);
+        margin_container->name = get_context()->translation_server->get_translation("apfpv");
+        tab_container_->add_child(margin_container);
+
+        auto top_vbox = std::make_shared<vecgui::VBoxContainer>();
+        top_vbox->set_separation(8);
+        margin_container->add_child(top_vbox);
+
+        auto masked_container = std::make_shared<vecgui::Container>();
+        top_vbox->add_child(masked_container);
+
+        auto grid = std::make_shared<vecgui::GridContainer>();
+        grid->set_column_limit(2);
+        grid->set_separation(8);
+        grid->set_container_sizing_v(vecgui::ContainerSizingFlag::ShrinkStart);
+        masked_container->add_child(grid);
+
+        apfpv_item_mask_ = std::make_shared<vecgui::Panel>();
+        vecgui::StyleBox new_theme;
+        new_theme.bg_color = vecgui::ColorU(0, 0, 0, 150);
+        new_theme.border_width = 0;
+        new_theme.corner_radius = 0;
+        new_theme.border_color = vecgui::ColorU(0, 0, 0);
+        apfpv_item_mask_->theme_override_bg_ = new_theme;
+        masked_container->add_child(apfpv_item_mask_);
+        apfpv_item_mask_->hide();
+
+        auto add_text_field = [this, &grid, button_height](const std::string &tag, const std::string &value) {
+            auto hbox_container = std::make_shared<vecgui::HBoxContainer>();
+            hbox_container->set_custom_minimum_size({0, button_height});
+            hbox_container->set_separation(8);
+            hbox_container->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
+            grid->add_child(hbox_container);
+
+            auto label = std::make_shared<vecgui::Label>();
+            label->set_text(get_context()->translation_server->get_translation(tag));
+            hbox_container->add_child(label);
+
+            auto edit = std::make_shared<vecgui::TextEdit>();
+            edit->set_custom_minimum_size({0, button_height});
+            edit->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
+            edit->set_text(value);
+            hbox_container->add_child(edit);
+            return edit;
+        };
+
+        apfpv_port_edit_ = add_text_field("port", apfpv_ini[APFPV_PORT]);
+        apfpv_port_edit_->set_numbers_only(true);
+
+        {
+            auto hbox_container = std::make_shared<vecgui::HBoxContainer>();
+            hbox_container->set_custom_minimum_size({0, button_height});
+            hbox_container->set_separation(8);
+            hbox_container->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
+            grid->add_child(hbox_container);
+
+            auto label = std::make_shared<vecgui::Label>();
+            label->set_text(get_context()->translation_server->get_translation("codec"));
+            hbox_container->add_child(label);
+
+            apfpv_codec_button_ = std::make_shared<vecgui::MenuButton>();
+            apfpv_codec_button_->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
+            hbox_container->add_child(apfpv_codec_button_);
+
+            auto menu = apfpv_codec_button_->get_popup_menu().lock();
+            uint32_t selected = 0;
+            for (auto codec : APFPV_CODECS) {
+                menu->create_item(codec);
+                if (apfpv_ini[APFPV_CODEC] == codec) {
+                    selected = menu->get_item_count() - 1;
+                }
+            }
+            apfpv_codec_button_->select_item(selected);
+
+            auto callback = [this](uint32_t) {
+                GuiInterface::Instance().ini_[CONFIG_APFPV][APFPV_CODEC] =
+                    apfpv_codec_button_->get_selected_item_text();
+            };
+            apfpv_codec_button_->on_item_selected.connect(callback);
+        }
+
+        apfpv_drone_address_edit_ = add_text_field("drone address", apfpv_ini[APFPV_DRONE_ADDRESS]);
+
+        apfpv_no_packet_timer_ = std::make_shared<vecgui::Timer>();
+        add_child(apfpv_no_packet_timer_);
+        auto no_packet_callback = [] {
+            if (GuiInterface::Instance().apfpv_link_ && GuiInterface::Instance().GetRtpPktCount() == 0) {
+                GuiInterface::Instance().ShowTip("apfpv no packets", true);
+            }
+        };
+        apfpv_no_packet_timer_->on_timeout.connect(no_packet_callback);
+
+        {
+            apfpv_play_button_ = std::make_shared<vecgui::Button>();
+            apfpv_play_button_->set_custom_minimum_size({0, 48});
+            apfpv_play_button_->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
+            update_apfpv_start_button_looking(true);
+
+            auto callback = [this] {
+                bool start = apfpv_play_button_->get_text() ==
+                             get_context()->translation_server->get_translation("start") + " (F5)";
+
+                if (start) {
+                    stop_if_running(play_button_);
+                    stop_if_running(play_port_button_);
+
+                    auto &ini = GuiInterface::Instance().ini_[CONFIG_APFPV];
+                    ini[APFPV_PORT] = apfpv_port_edit_->get_text();
+                    ini[APFPV_DRONE_ADDRESS] = apfpv_drone_address_edit_->get_text();
+
+                    int port = 0;
+                    const auto &port_text = ini[APFPV_PORT];
+                    const auto [end, ec] = std::from_chars(port_text.data(), port_text.data() + port_text.size(), port);
+
+                    if (ec != std::errc() || end != port_text.data() + port_text.size() || port < 1 || port > 65535) {
+                        GuiInterface::Instance().ShowTip("Invalid port", true);
+                        start = false;
+                    } else if (!GuiInterface::StartApfpv(port, ini[APFPV_CODEC], ini[APFPV_DRONE_ADDRESS])) {
+                        GuiInterface::Instance().ShowTip("Failed to bind UDP port " + ini[APFPV_PORT], true);
+                        start = false;
+                    } else {
+                        apfpv_no_packet_timer_->start_timer(3);
+                    }
+                } else {
+                    apfpv_no_packet_timer_->stop();
+                    GuiInterface::StopApfpv();
+                }
+
+                update_apfpv_start_button_looking(!start);
+            };
+            apfpv_play_button_->on_triggered.connect(callback);
+            apfpv_play_button_->set_container_sizing_v(vecgui::ContainerSizingFlag::ShrinkEnd);
+            top_vbox->add_child(apfpv_play_button_);
         }
     }
 
@@ -538,9 +707,9 @@ void ControlPanel::on_ready() {
                 bool start = play_port_button_->get_text() ==
                              get_context()->translation_server->get_translation("start") + " (F5)";
 
-                GuiInterface::Instance().is_using_wifi = false;
-
                 if (start) {
+                    stop_if_running(apfpv_play_button_);
+
                     std::string port = local_listener_port_edit_->get_text();
 
                     GuiInterface::Instance().NotifyRtpStream(96,
@@ -578,9 +747,13 @@ void ControlPanel::on_input(vecgui::InputEvent &event) {
         if (key_args.key == vecgui::KeyCode::F5) {
             if (key_args.pressed) {
                 if (tab_container_->get_current_tab().has_value()) {
-                    if (tab_container_->get_current_tab().value() == 0) {
+                    // Tab order: channel, APFPV, video, local test (debug builds only), settings.
+                    const auto tab = tab_container_->get_current_tab().value();
+                    if (tab == 0) {
                         play_button_->trigger();
-                    } else if (tab_container_->get_current_tab().value() == 1) {
+                    } else if (tab == 1) {
+                        apfpv_play_button_->trigger();
+                    } else if (tab == 3 && play_port_button_) {
                         play_port_button_->trigger();
                     }
                 }
