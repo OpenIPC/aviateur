@@ -2,7 +2,7 @@
 
 #include <string>
 
-inline constexpr const char* AVIATEUR_VERSION_NUM = "0.4.4";
+inline constexpr const char* AVIATEUR_VERSION_NUM = "0.4.5";
 inline constexpr const char* AVIATEUR_REPO_URL = "https://github.com/OpenIPC/aviateur";
 inline constexpr const char* AVIATEUR_RELEASES_API_URL =
     "https://api.github.com/repos/OpenIPC/aviateur/releases/latest";
