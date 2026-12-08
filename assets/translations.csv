@@ -20,7 +20,6 @@ stop,Stop,停止
 open,Open,打开
 close,Close,关闭
 port,Port,端口
-local test,Local test,本地测试
 on,On,开
 off,Off,关
 invalid usb msg,Invalid USB device!,无效的 USB 设备！

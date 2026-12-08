@@ -589,7 +589,6 @@ void ControlPanel::on_ready() {
 
                 if (start) {
                     stop_if_running(play_button_);
-                    stop_if_running(play_port_button_);
 
                     auto &ini = GuiInterface::Instance().ini_[CONFIG_APFPV];
                     ini[APFPV_PORT] = apfpv_port_edit_->get_text();
@@ -627,111 +626,6 @@ void ControlPanel::on_ready() {
         tab_container_->add_child(video_tab_);
     }
 
-#ifndef NDEBUG
-    // Test tab
-    {
-        auto margin_container = std::make_shared<vecgui::MarginContainer>();
-        margin_container->set_margin_all(8);
-        margin_container->name = get_context()->translation_server->get_translation("local test");
-        tab_container_->add_child(margin_container);
-
-        auto grid = std::make_shared<vecgui::GridContainer>();
-        grid->set_separation(8);
-        margin_container->add_child(grid);
-
-        auto con = std::make_shared<vecgui::Container>();
-        con->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
-        grid->add_child(con);
-
-        udp_blockable_container_ = std::make_shared<vecgui::VBoxContainer>();
-        con->add_child(udp_blockable_container_);
-
-        auto hbox_container = std::make_shared<vecgui::HBoxContainer>();
-        udp_blockable_container_->add_child(hbox_container);
-
-        auto label = std::make_shared<vecgui::Label>();
-        label->set_text(get_context()->translation_server->get_translation("port"));
-        hbox_container->add_child(label);
-
-        local_listener_port_edit_ = std::make_shared<vecgui::TextEdit>();
-        local_listener_port_edit_->set_single_line(true);
-        local_listener_port_edit_->set_editable(true);
-        local_listener_port_edit_->set_numbers_only(true);
-        local_listener_port_edit_->set_text(GuiInterface::Instance().ini_[CONFIG_LOCALHOST][CONFIG_LOCALHOST_PORT]);
-        local_listener_port_edit_->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
-        hbox_container->add_child(local_listener_port_edit_);
-
-        {
-            auto hbox_container = std::make_shared<vecgui::HBoxContainer>();
-            hbox_container->set_separation(8);
-            udp_blockable_container_->add_child(hbox_container);
-
-            auto label = std::make_shared<vecgui::Label>();
-            label->set_text(get_context()->translation_server->get_translation("codec"));
-            hbox_container->add_child(label);
-
-            auto codec_menu_button = std::make_shared<vecgui::MenuButton>();
-            codec_menu_button->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
-            codec_menu_button->set_text(GuiInterface::Instance().rtp_codec_);
-            hbox_container->add_child(codec_menu_button);
-
-            auto menu = codec_menu_button->get_popup_menu().lock();
-
-            menu->create_item("H264");
-            menu->create_item("H265");
-
-            auto callback = [this](uint32_t item_index) {
-                if (item_index == 0) {
-                    GuiInterface::Instance().rtp_codec_ = "H264";
-                }
-                if (item_index == 1) {
-                    GuiInterface::Instance().rtp_codec_ = "H265";
-                }
-            };
-            codec_menu_button->on_item_selected.connect(callback);
-
-            if (GuiInterface::Instance().rtp_codec_ == "H264") {
-                codec_menu_button->select_item(0);
-            } else {
-                codec_menu_button->select_item(1);
-            }
-        }
-
-        {
-            play_port_button_ = std::make_shared<vecgui::Button>();
-            play_port_button_->set_custom_minimum_size({0, 48});
-            play_port_button_->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
-            update_start_button_looking(play_port_button_, true);
-
-            auto callback1 = [this] {
-                bool start = play_port_button_->get_text() ==
-                             get_context()->translation_server->get_translation("start") + " (F5)";
-
-                if (start) {
-                    stop_if_running(apfpv_play_button_);
-
-                    std::string port = local_listener_port_edit_->get_text();
-
-                    GuiInterface::Instance().NotifyRtpStream(96,
-                                                             0,
-                                                             std::stoi(port),
-                                                             GuiInterface::Instance().rtp_codec_);
-
-                    GuiInterface::Instance().ini_[CONFIG_LOCALHOST][CONFIG_LOCALHOST_PORT] = port;
-                } else {
-                    GuiInterface::Instance().EmitUrlStreamShouldStop();
-                }
-
-                update_start_button_looking(play_port_button_, !start);
-                udp_blockable_container_->set_input_enabled(!start);
-            };
-
-            play_port_button_->on_triggered.connect(callback1);
-            grid->add_child(play_port_button_);
-        }
-    }
-#endif
-
     // Settings tab
     {
         auto margin_container = std::make_shared<SettingsContainer>();
@@ -747,14 +641,12 @@ void ControlPanel::on_input(vecgui::InputEvent &event) {
         if (key_args.key == vecgui::KeyCode::F5) {
             if (key_args.pressed) {
                 if (tab_container_->get_current_tab().has_value()) {
-                    // Tab order: channel, APFPV, video, local test (debug builds only), settings.
+                    // Tab order: WFB-ng, APFPV, video, settings.
                     const auto tab = tab_container_->get_current_tab().value();
                     if (tab == 0) {
                         play_button_->trigger();
                     } else if (tab == 1) {
                         apfpv_play_button_->trigger();
-                    } else if (tab == 3 && play_port_button_) {
-                        play_port_button_->trigger();
                     }
                 }
             }

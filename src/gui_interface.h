@@ -39,10 +39,6 @@
 #define WIFI_FORWARD_PORT "forward_port"
 #define WIFI_LINK_ID "link_id"
 
-#define CONFIG_LOCALHOST "localhost"
-#define CONFIG_LOCALHOST_PORT "port"
-#define CONFIG_LOCALHOST_CODEC "codec"
-
 #define CONFIG_APFPV "apfpv"
 #define APFPV_PORT "port"
 #define APFPV_CODEC "codec"
@@ -197,7 +193,6 @@ public:
         if (bool read_success = ReadConfig(ini_)) {
             set_locale(ini_[CONFIG_SETTINGS][CONFIG_SETTINGS_LANG]);
             use_vulkan_ = ini_[CONFIG_SETTINGS][CONFIG_SETTINGS_RENDER_BACKEND] == "vulkan";
-            rtp_codec_ = ini_[CONFIG_LOCALHOST][CONFIG_LOCALHOST_CODEC];
             dark_mode_ = ini_[CONFIG_SETTINGS][CONFIG_SETTINGS_DARK_MODE] == "true";
             link_id_ = std::stoul(ini_[CONFIG_WIFI][WIFI_LINK_ID]);
         }
@@ -297,9 +292,6 @@ public:
             ini[CONFIG_WIFI][WIFI_ALINK_TX_POWER] = "20";
             ini[CONFIG_WIFI][WIFI_FORWARD_PORT] = "5600";
 
-            ini[CONFIG_LOCALHOST][CONFIG_LOCALHOST_PORT] = "5600";
-            ini[CONFIG_LOCALHOST][CONFIG_LOCALHOST_CODEC] = "H264";
-
             ini[CONFIG_APFPV][APFPV_PORT] = std::to_string(APFPV_DEFAULT_PORT);
             ini[CONFIG_APFPV][APFPV_CODEC] = "Auto";
             ini[CONFIG_APFPV][APFPV_DRONE_ADDRESS] = "192.168.0.1";
@@ -335,8 +327,6 @@ public:
         Instance().ini_[CONFIG_SETTINGS][CONFIG_SETTINGS_RENDER_BACKEND] = Instance().use_vulkan_ ? "vulkan" : "opengl";
 #endif
         Instance().ini_[CONFIG_SETTINGS][CONFIG_SETTINGS_DARK_MODE] = Instance().dark_mode_ ? "true" : "false";
-
-        Instance().ini_[CONFIG_LOCALHOST][CONFIG_LOCALHOST_CODEC] = Instance().rtp_codec_;
 
         auto dir = GetAppDataDir();
 
@@ -596,9 +586,6 @@ public:
 
     int playerPort = 0;
     std::string playerCodec;
-
-    // Local RTP listener
-    std::string rtp_codec_;
 
     bool dark_mode_ = false;
 

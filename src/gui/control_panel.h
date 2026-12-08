@@ -39,11 +39,6 @@ public:
     /// Fires once after start to warn when no packets arrived.
     std::shared_ptr<vecgui::Timer> apfpv_no_packet_timer_;
 
-    std::shared_ptr<vecgui::Button> play_port_button_;
-    std::shared_ptr<vecgui::TextEdit> local_listener_port_edit_;
-    std::shared_ptr<vecgui::VBoxContainer> udp_blockable_container_;
-    std::string local_listener_codec;
-
     std::shared_ptr<vecgui::TabContainer> tab_container_;
     std::shared_ptr<vecgui::MarginContainer> video_tab_;
 
