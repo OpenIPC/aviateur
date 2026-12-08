@@ -53,6 +53,10 @@
 
     // --- Inline functions using the wfb_ prefix to completely avoid naming collisions ---
 
+    inline int wfb_close(SOCKET fd) {
+        return closesocket(fd);
+    }
+
     inline int wfb_close(int fd) {
         return closesocket((SOCKET)fd);
     }

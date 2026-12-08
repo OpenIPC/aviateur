@@ -8,6 +8,7 @@
 #include <string>
 #include <thread>
 
+#include "net_compat.h"
 #include "rtp_stream_stats.h"
 #include "video_link.h"
 #include "wifi_signal_monitor.h"
@@ -58,8 +59,11 @@ public:
         return packets_received_;
     }
 
-    /// RFC 3550 interarrival jitter.
+    /// RFC 3550 interarrival jitter, or empty until at least one window has jitter data.
     std::optional<double> get_jitter_ms() const override {
+        if (!has_jitter_.load()) {
+            return std::nullopt;
+        }
         return jitter_ms_.load();
     }
 
@@ -74,8 +78,16 @@ public:
 private:
     Callbacks callbacks_;
 
-    int rx_socket_ = -1;
-    int tx_socket_ = -1;
+#ifdef _WIN32
+    using SocketHandle = SOCKET;
+    static constexpr SocketHandle INVALID_SOCKET_HANDLE = INVALID_SOCKET;
+#else
+    using SocketHandle = int;
+    static constexpr SocketHandle INVALID_SOCKET_HANDLE = -1;
+#endif
+
+    SocketHandle rx_socket_ = INVALID_SOCKET_HANDLE;
+    SocketHandle tx_socket_ = INVALID_SOCKET_HANDLE;
     int player_port_ = 0;
     std::optional<std::string> codec_override_;
 
@@ -86,6 +98,7 @@ private:
     std::atomic<int> packets_reordered_{0};
     std::atomic<int> packets_received_{0};
     std::atomic<double> jitter_ms_{0};
+    std::atomic<bool> has_jitter_{false};
 
     mutable std::mutex drone_address_mutex_;
     std::string drone_address_;

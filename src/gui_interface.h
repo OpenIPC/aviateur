@@ -592,7 +592,7 @@ public:
     /// Number of received wfb-ng frames
     long long wfbngFrameCount_ = 0;
     /// Number of received RTP packets
-    long long rtpPktCount_ = 0;
+    std::atomic<long long> rtpPktCount_{0};
 
     int playerPort = 0;
     std::string playerCodec;

@@ -171,6 +171,7 @@ bool RtpStreamStats::on_packet(const RtpPacketInfo &info, Clock::time_point arri
     if (has_transit_) {
         const auto d = static_cast<double>(static_cast<int32_t>(static_cast<uint32_t>(transit - transit_)));
         jitter_ += (std::abs(d) - jitter_) / 16.0;
+        has_jitter_ = true;
     }
     transit_ = transit;
     has_transit_ = true;

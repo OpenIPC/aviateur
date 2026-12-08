@@ -318,11 +318,13 @@ WifiSignalMonitor::~WifiSignalMonitor() {
 }
 
 void WifiSignalMonitor::start() {
+#ifdef __linux__
     if (thread_) {
         return;
     }
     should_stop_ = false;
     thread_ = std::make_unique<std::thread>([this] { run(); });
+#endif
 }
 
 void WifiSignalMonitor::stop() {

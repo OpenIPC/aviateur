@@ -68,7 +68,11 @@ public:
         return last_window_;
     }
 
-    double jitter_ms() const {
+    /// Interarrival jitter in ms, or empty until at least two packets have been measured.
+    std::optional<double> jitter_ms() const {
+        if (!has_jitter_) {
+            return std::nullopt;
+        }
         return jitter_ / (CLOCK_RATE / 1000.0);
     }
 
@@ -88,6 +92,7 @@ private:
 
     // RFC 3550 A.8, in RTP timestamp units.
     bool has_transit_ = false;
+    bool has_jitter_ = false;
     int64_t transit_ = 0;
     double jitter_ = 0;
     Clock::time_point first_arrival_;

@@ -58,9 +58,9 @@ bool ApfpvLink::start(int port,
         drone_address_.clear();
     }
 
-    rx_socket_ = static_cast<int>(socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP));
-    tx_socket_ = static_cast<int>(socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP));
-    if (rx_socket_ < 0 || tx_socket_ < 0) {
+    rx_socket_ = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    tx_socket_ = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    if (rx_socket_ == INVALID_SOCKET_HANDLE || tx_socket_ == INVALID_SOCKET_HANDLE) {
         log(true, "Failed to create APFPV sockets");
         close_sockets();
         return false;
@@ -115,17 +115,18 @@ void ApfpvLink::stop() {
     packets_lost_ = 0;
     packets_reordered_ = 0;
     packets_received_ = 0;
+    has_jitter_ = false;
     jitter_ms_ = 0;
 }
 
 void ApfpvLink::close_sockets() {
-    if (rx_socket_ >= 0) {
+    if (rx_socket_ != INVALID_SOCKET_HANDLE) {
         wfb_close(rx_socket_);
-        rx_socket_ = -1;
+        rx_socket_ = INVALID_SOCKET_HANDLE;
     }
-    if (tx_socket_ >= 0) {
+    if (tx_socket_ != INVALID_SOCKET_HANDLE) {
         wfb_close(tx_socket_);
-        tx_socket_ = -1;
+        tx_socket_ = INVALID_SOCKET_HANDLE;
     }
 }
 
@@ -214,8 +215,7 @@ void ApfpvLink::run() {
                     }
                     if (codec) {
                         stream_announced = true;
-                        log(false,
-                            "APFPV stream: " + *codec + ", payload type " + std::to_string(info->payload_type));
+                        log(false, "APFPV stream: " + *codec + ", payload type " + std::to_string(info->payload_type));
                         if (callbacks_.on_stream) {
                             callbacks_.on_stream(*codec, info->payload_type);
                         }
@@ -229,7 +229,10 @@ void ApfpvLink::run() {
             packets_lost_ = window.lost;
             packets_reordered_ = window.reordered;
             packets_received_ = window.received;
-            jitter_ms_ = stats.jitter_ms();
+            if (const auto jitter = stats.jitter_ms()) {
+                jitter_ms_ = *jitter;
+                has_jitter_ = true;
+            }
         }
     }
 }
