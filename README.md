@@ -47,10 +47,14 @@ drone with minimal lag, supporting modern codecs and hardware acceleration.
 ### Linux (Ubuntu 24.04 / Debian 13 or higher)
 
 1. Set up udev rules (required for non-root access):
-    - Copy the provided `80-my8812au.rules` to `/lib/udev/rules.d/`. (You can change the vendor & product IDs to those of
-      your own adapter.)
-    - Run `sudo udevadm control --reload-rules`.
-    - **Reboot** your system.
+    - Copy the provided `80-aviateur.rules` to `/etc/udev/rules.d/` (it covers common supported Realtek/MediaTek adapters; you can also add your own vendor & product IDs if needed):
+      ```bash
+      sudo cp 80-aviateur.rules /etc/udev/rules.d/
+      ```
+    - Reload udev rules and apply them immediately (or replug your adapter, no reboot needed):
+      ```bash
+      sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=usb
+      ```
 2. Launch AppImage.
    > **Note**: If rules are not set, you must run the application with `root` privileges.
 
