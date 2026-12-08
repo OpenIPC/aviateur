@@ -78,16 +78,8 @@ public:
 private:
     Callbacks callbacks_;
 
-#ifdef _WIN32
-    using SocketHandle = SOCKET;
-    static constexpr SocketHandle INVALID_SOCKET_HANDLE = INVALID_SOCKET;
-#else
-    using SocketHandle = int;
-    static constexpr SocketHandle INVALID_SOCKET_HANDLE = -1;
-#endif
-
-    SocketHandle rx_socket_ = INVALID_SOCKET_HANDLE;
-    SocketHandle tx_socket_ = INVALID_SOCKET_HANDLE;
+    wfb_socket_t rx_socket_ = WFB_INVALID_SOCKET;
+    wfb_socket_t tx_socket_ = WFB_INVALID_SOCKET;
     int player_port_ = 0;
     std::optional<std::string> codec_override_;
 

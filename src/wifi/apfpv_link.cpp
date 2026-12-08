@@ -60,7 +60,7 @@ bool ApfpvLink::start(int port,
 
     rx_socket_ = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
     tx_socket_ = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
-    if (rx_socket_ == INVALID_SOCKET_HANDLE || tx_socket_ == INVALID_SOCKET_HANDLE) {
+    if (rx_socket_ == WFB_INVALID_SOCKET || tx_socket_ == WFB_INVALID_SOCKET) {
         log(true, "Failed to create APFPV sockets");
         close_sockets();
         return false;
@@ -120,13 +120,13 @@ void ApfpvLink::stop() {
 }
 
 void ApfpvLink::close_sockets() {
-    if (rx_socket_ != INVALID_SOCKET_HANDLE) {
+    if (rx_socket_ != WFB_INVALID_SOCKET) {
         wfb_close(rx_socket_);
-        rx_socket_ = INVALID_SOCKET_HANDLE;
+        rx_socket_ = WFB_INVALID_SOCKET;
     }
-    if (tx_socket_ != INVALID_SOCKET_HANDLE) {
+    if (tx_socket_ != WFB_INVALID_SOCKET) {
         wfb_close(tx_socket_);
-        tx_socket_ = INVALID_SOCKET_HANDLE;
+        tx_socket_ = WFB_INVALID_SOCKET;
     }
 }
 
