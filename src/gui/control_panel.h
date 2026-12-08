@@ -32,7 +32,7 @@ public:
     std::shared_ptr<vecgui::GridContainer> channel_grid_;
 
     std::shared_ptr<vecgui::Button> apfpv_play_button_;
-    std::shared_ptr<vecgui::Panel> apfpv_item_mask_;
+    std::shared_ptr<vecgui::GridContainer> apfpv_grid_;
     std::shared_ptr<vecgui::TextEdit> apfpv_port_edit_;
     std::shared_ptr<vecgui::MenuButton> apfpv_codec_button_;
     std::shared_ptr<vecgui::TextEdit> apfpv_drone_address_edit_;

@@ -1,6 +1,7 @@
 #include "control_panel.h"
 
 #include <vecgui/resources/default_resource.h>
+
 #include <charconv>
 #include <optional>
 
@@ -54,22 +55,7 @@ void ControlPanel::update_adapter_start_button_looking(bool start_status) const 
 }
 
 void ControlPanel::update_apfpv_start_button_looking(bool start_status) const {
-    apfpv_play_button_->theme_override_normal = vecgui::StyleBox();
-    apfpv_play_button_->theme_override_pressed = vecgui::StyleBox();
-
-    auto context = get_context();
-
-    if (!start_status) {
-        apfpv_play_button_->theme_override_normal.value().bg_color = RED;
-        apfpv_play_button_->theme_override_pressed.value().bg_color = RED;
-        apfpv_play_button_->set_text(context->translation_server->get_translation("stop") + " (F5)");
-        apfpv_item_mask_->show();
-    } else {
-        apfpv_play_button_->theme_override_normal.value().bg_color = GREEN;
-        apfpv_play_button_->theme_override_pressed.value().bg_color = GREEN;
-        apfpv_play_button_->set_text(context->translation_server->get_translation("start") + " (F5)");
-        apfpv_item_mask_->hide();
-    }
+    update_start_button_looking(apfpv_play_button_, start_status);
 }
 
 void ControlPanel::stop_if_running(const std::shared_ptr<vecgui::Button> &play_button) const {
@@ -493,31 +479,18 @@ void ControlPanel::on_ready() {
         top_vbox->set_separation(8);
         margin_container->add_child(top_vbox);
 
-        auto masked_container = std::make_shared<vecgui::Container>();
-        top_vbox->add_child(masked_container);
+        apfpv_grid_ = std::make_shared<vecgui::GridContainer>();
+        apfpv_grid_->set_column_limit(2);
+        apfpv_grid_->set_separation(8);
+        apfpv_grid_->set_container_sizing_v(vecgui::ContainerSizingFlag::ShrinkStart);
+        top_vbox->add_child(apfpv_grid_);
 
-        auto grid = std::make_shared<vecgui::GridContainer>();
-        grid->set_column_limit(2);
-        grid->set_separation(8);
-        grid->set_container_sizing_v(vecgui::ContainerSizingFlag::ShrinkStart);
-        masked_container->add_child(grid);
-
-        apfpv_item_mask_ = std::make_shared<vecgui::Panel>();
-        vecgui::StyleBox new_theme;
-        new_theme.bg_color = vecgui::ColorU(0, 0, 0, 150);
-        new_theme.border_width = 0;
-        new_theme.corner_radius = 0;
-        new_theme.border_color = vecgui::ColorU(0, 0, 0);
-        apfpv_item_mask_->theme_override_bg_ = new_theme;
-        masked_container->add_child(apfpv_item_mask_);
-        apfpv_item_mask_->hide();
-
-        auto add_text_field = [this, &grid, button_height](const std::string &tag, const std::string &value) {
+        auto add_text_field = [this, button_height](const std::string &tag, const std::string &value) {
             auto hbox_container = std::make_shared<vecgui::HBoxContainer>();
             hbox_container->set_custom_minimum_size({0, button_height});
             hbox_container->set_separation(8);
             hbox_container->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
-            grid->add_child(hbox_container);
+            apfpv_grid_->add_child(hbox_container);
 
             auto label = std::make_shared<vecgui::Label>();
             label->set_text(get_context()->translation_server->get_translation(tag));
@@ -527,6 +500,7 @@ void ControlPanel::on_ready() {
             edit->set_custom_minimum_size({0, button_height});
             edit->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
             edit->set_text(value);
+            edit->set_single_line(true);
             hbox_container->add_child(edit);
             return edit;
         };
@@ -539,7 +513,7 @@ void ControlPanel::on_ready() {
             hbox_container->set_custom_minimum_size({0, button_height});
             hbox_container->set_separation(8);
             hbox_container->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
-            grid->add_child(hbox_container);
+            apfpv_grid_->add_child(hbox_container);
 
             auto label = std::make_shared<vecgui::Label>();
             label->set_text(get_context()->translation_server->get_translation("codec"));
@@ -613,6 +587,7 @@ void ControlPanel::on_ready() {
                 }
 
                 update_apfpv_start_button_looking(!start);
+                apfpv_grid_->set_input_enabled(!start);
             };
             apfpv_play_button_->on_triggered.connect(callback);
             apfpv_play_button_->set_container_sizing_v(vecgui::ContainerSizingFlag::ShrinkEnd);
