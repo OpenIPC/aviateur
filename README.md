@@ -22,7 +22,7 @@ Aviateur is a high-performance, low-latency FPV ground station specifically desi
 the [OpenIPC](https://openipc.org/) ecosystem. It allows you to receive and display digital video streams from your
 drone with minimal lag, supporting modern codecs and hardware acceleration.
 
-![Interface](tutorials/interface.jpg)
+![Interface](docs/interface.webp)
 
 ## Features
 
