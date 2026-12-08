@@ -410,7 +410,9 @@ void PlayerRect::on_ready() {
     update_banner_->set_anchor_flag(vecgui::AnchorFlag::CenterTop);
     add_child(update_banner_);
 
-    GuiInterface::Instance().CheckForUpdatesAsync(false);
+    if (GuiInterface::Instance().auto_check_update_) {
+        GuiInterface::Instance().CheckForUpdatesAsync(false);
+    }
 }
 
 void PlayerRect::on_update(double dt) {

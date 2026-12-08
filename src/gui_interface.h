@@ -51,6 +51,7 @@ constexpr std::array APFPV_CODECS{"Auto", "H264", "H265"};
 #define CONFIG_SETTINGS_LANG "language"
 #define CONFIG_SETTINGS_DARK_MODE "dark_mode"
 #define CONFIG_SETTINGS_RENDER_BACKEND "render_backend"
+#define CONFIG_SETTINGS_AUTO_CHECK_UPDATE "auto_check_update"
 
 #define DEFAULT_PORT 52356
 
@@ -194,6 +195,7 @@ public:
             set_locale(ini_[CONFIG_SETTINGS][CONFIG_SETTINGS_LANG]);
             use_vulkan_ = ini_[CONFIG_SETTINGS][CONFIG_SETTINGS_RENDER_BACKEND] == "vulkan";
             dark_mode_ = ini_[CONFIG_SETTINGS][CONFIG_SETTINGS_DARK_MODE] == "true";
+            auto_check_update_ = ini_[CONFIG_SETTINGS][CONFIG_SETTINGS_AUTO_CHECK_UPDATE] != "false";
             link_id_ = std::stoul(ini_[CONFIG_WIFI][WIFI_LINK_ID]);
         }
     }
@@ -303,6 +305,7 @@ public:
             ini[CONFIG_SETTINGS][CONFIG_SETTINGS_RENDER_BACKEND] = "opengl";
 #endif
             ini[CONFIG_SETTINGS][CONFIG_SETTINGS_DARK_MODE] = "true";
+            ini[CONFIG_SETTINGS][CONFIG_SETTINGS_AUTO_CHECK_UPDATE] = "true";
         }
 
         if (read_success) {
@@ -327,6 +330,8 @@ public:
         Instance().ini_[CONFIG_SETTINGS][CONFIG_SETTINGS_RENDER_BACKEND] = Instance().use_vulkan_ ? "vulkan" : "opengl";
 #endif
         Instance().ini_[CONFIG_SETTINGS][CONFIG_SETTINGS_DARK_MODE] = Instance().dark_mode_ ? "true" : "false";
+        Instance().ini_[CONFIG_SETTINGS][CONFIG_SETTINGS_AUTO_CHECK_UPDATE] =
+            Instance().auto_check_update_ ? "true" : "false";
 
         auto dir = GetAppDataDir();
 
@@ -588,6 +593,7 @@ public:
     std::string playerCodec;
 
     bool dark_mode_ = false;
+    bool auto_check_update_ = true;
 
     bool config_file_exists = true;
 

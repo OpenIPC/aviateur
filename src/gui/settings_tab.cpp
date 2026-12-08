@@ -154,6 +154,16 @@ void SettingsContainer::on_ready() {
         open_appdata_button->on_triggered.connect(callback);
     }
 
+    {
+        auto auto_check_update_btn = std::make_shared<vecgui::CheckButton>();
+        auto_check_update_btn->set_text(context->translation_server->get_translation("auto check update"));
+        auto_check_update_btn->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
+        grid->add_child(auto_check_update_btn);
+        auto_check_update_btn->set_toggled_no_signal(GuiInterface::Instance().auto_check_update_);
+        auto callback = [](const bool toggled) { GuiInterface::Instance().auto_check_update_ = toggled; };
+        auto_check_update_btn->on_toggled.connect(callback);
+    }
+
 #ifdef _WIN32
     // {
     //     auto open_crash_dumps_button = std::make_shared<vecgui::Button>();
