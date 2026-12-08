@@ -16,6 +16,9 @@
     #ifdef max
         #undef max
     #endif
+    #ifdef interface
+        #undef interface
+    #endif
 
     #include <io.h>
     #include <malloc.h>
@@ -85,9 +88,6 @@
     inline ssize_t wfb_sendto(SOCKET s, const void* buf, size_t len, int flags, const struct sockaddr* to, int tolen) {
         return (ssize_t)::sendto(s, (const char*)buf, (int)len, flags, to, tolen);
     }
-
-    using wfb_socket_t = int;
-    inline constexpr wfb_socket_t WFB_INVALID_SOCKET = -1;
 
     static inline void wfb_aligned_free(void *p) {
         _aligned_free(p);
