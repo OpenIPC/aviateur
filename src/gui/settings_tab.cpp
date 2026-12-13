@@ -31,7 +31,7 @@ void SettingsContainer::on_ready() {
         label->set_text(context->translation_server->get_translation("lang"));
         hbox_container->add_child(label);
 
-        auto lang_menu_button = std::make_shared<vecgui::MenuButton>();
+        auto lang_menu_button = std::make_shared<vecgui::OptionButton>();
 
         lang_menu_button->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
         hbox_container->add_child(lang_menu_button);

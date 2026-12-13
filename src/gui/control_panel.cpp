@@ -7,7 +7,7 @@
 
 #include "settings_tab.h"
 
-void ControlPanel::update_dongle_list(const std::shared_ptr<vecgui::MenuButton> &menu_button,
+void ControlPanel::update_dongle_list(const std::shared_ptr<vecgui::OptionButton> &menu_button,
                                       std::string &dongle_name) {
     auto menu = menu_button->get_popup_menu().lock();
 
@@ -115,7 +115,7 @@ void ControlPanel::on_ready() {
             label->set_text(get_context()->translation_server->get_translation("device"));
             hbox_container->add_child(label);
 
-            dongle_menu_button_ = std::make_shared<vecgui::MenuButton>();
+            dongle_menu_button_ = std::make_shared<vecgui::OptionButton>();
             dongle_menu_button_->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
             hbox_container->add_child(dongle_menu_button_);
 
@@ -151,7 +151,7 @@ void ControlPanel::on_ready() {
             label->set_text(get_context()->translation_server->get_translation("channel"));
             hbox_container->add_child(label);
 
-            channel_button_ = std::make_shared<vecgui::MenuButton>();
+            channel_button_ = std::make_shared<vecgui::OptionButton>();
             channel_button_->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
             hbox_container->add_child(channel_button_);
 
@@ -188,7 +188,7 @@ void ControlPanel::on_ready() {
             label->set_text(get_context()->translation_server->get_translation("channel width"));
             hbox_container->add_child(label);
 
-            channel_width_button_ = std::make_shared<vecgui::MenuButton>();
+            channel_width_button_ = std::make_shared<vecgui::OptionButton>();
             channel_width_button_->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
             hbox_container->add_child(channel_width_button_);
 
@@ -229,8 +229,7 @@ void ControlPanel::on_ready() {
             label->set_text(get_context()->translation_server->get_translation("link id"));
             hbox_container->add_child(label);
 
-            link_id_edit_ = std::make_shared<vecgui::TextEdit>();
-            link_id_edit_->set_single_line(true);
+            link_id_edit_ = std::make_shared<vecgui::LineEdit>();
             link_id_edit_->set_custom_minimum_size({0, button_height});
             link_id_edit_->set_numbers_only(true);
             link_id_edit_->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
@@ -261,9 +260,8 @@ void ControlPanel::on_ready() {
             label->set_text(get_context()->translation_server->get_translation("key"));
             hbox_container->add_child(label);
 
-            auto text_edit = std::make_shared<vecgui::TextEdit>();
+            auto text_edit = std::make_shared<vecgui::LineEdit>();
             text_edit->set_editable(false);
-            text_edit->set_single_line(true);
             if (keyPath.empty()) {
                 text_edit->set_text(get_context()->translation_server->get_translation("default"));
             } else {
@@ -317,8 +315,7 @@ void ControlPanel::on_ready() {
             label->set_text(get_context()->translation_server->get_translation("target port"));
             hbox_container->add_child(label);
 
-            forward_port_edit = std::make_shared<vecgui::TextEdit>();
-            forward_port_edit->set_single_line(true);
+            forward_port_edit = std::make_shared<vecgui::LineEdit>();
             forward_port_edit->set_custom_minimum_size({0, 32});
             forward_port_edit->set_numbers_only(true);
             forward_port_edit->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
@@ -496,11 +493,10 @@ void ControlPanel::on_ready() {
             label->set_text(get_context()->translation_server->get_translation(tag));
             hbox_container->add_child(label);
 
-            auto edit = std::make_shared<vecgui::TextEdit>();
+            auto edit = std::make_shared<vecgui::LineEdit>();
             edit->set_custom_minimum_size({0, button_height});
             edit->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
             edit->set_text(value);
-            edit->set_single_line(true);
             hbox_container->add_child(edit);
             return edit;
         };
@@ -519,7 +515,7 @@ void ControlPanel::on_ready() {
             label->set_text(get_context()->translation_server->get_translation("codec"));
             hbox_container->add_child(label);
 
-            apfpv_codec_button_ = std::make_shared<vecgui::MenuButton>();
+            apfpv_codec_button_ = std::make_shared<vecgui::OptionButton>();
             apfpv_codec_button_->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
             hbox_container->add_child(apfpv_codec_button_);
 

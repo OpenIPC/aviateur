@@ -326,7 +326,7 @@ void PlayerRect::on_ready() {
     record_button_->on_triggered.connect(record_callback);
 
     {
-        auto open_capture_folder_button = std::make_shared<vecgui::MenuButton>();
+        auto open_capture_folder_button = std::make_shared<vecgui::OptionButton>();
 
         open_capture_folder_button->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
         video_tab_grid->add_child(open_capture_folder_button);
