@@ -46,39 +46,21 @@ if (APPLE)
             src/main.cpp
             src/gui_interface.h
     )
-
-    # Copy assets.
-    add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E copy_directory
-            ${CMAKE_SOURCE_DIR}/assets
-            ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/assets
-
-            COMMAND ${CMAKE_COMMAND} -E copy_directory
-            ${CMAKE_SOURCE_DIR}/3rd/vecgui/assets
-            ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/assets
-
-            # Sync to App Bundle
-            COMMAND ${CMAKE_COMMAND} -E copy_directory
-            ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/assets
-            ${CMAKE_BINARY_DIR}/bin/aviateur.app/Contents/Resources/assets
-    )
+    set(AVIATEUR_ASSETS_DEST "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/assets")
 else ()
     add_executable(${PROJECT_NAME}
             src/main.cpp
             src/gui_interface.h
     )
-
-    # Copy assets.
-    add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E copy_directory
-            ${CMAKE_SOURCE_DIR}/assets
-            $<TARGET_FILE_DIR:${PROJECT_NAME}>/assets
-
-            COMMAND ${CMAKE_COMMAND} -E copy_directory
-            ${CMAKE_SOURCE_DIR}/3rd/vecgui/assets
-            $<TARGET_FILE_DIR:${PROJECT_NAME}>/assets
-    )
+    set(AVIATEUR_ASSETS_DEST "$<TARGET_FILE_DIR:${PROJECT_NAME}>/assets")
 endif ()
+
+# Copy app-specific assets.
+add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_SOURCE_DIR}/assets"
+        "${AVIATEUR_ASSETS_DEST}"
+)
 
 # Enable SIMD FEC
 target_compile_definitions(${PROJECT_NAME} PRIVATE
@@ -100,7 +82,24 @@ endif ()
 add_subdirectory(3rd/devourer)
 target_include_directories(${PROJECT_NAME} PRIVATE "3rd/devourer/src" "3rd/devourer/hal")
 
+if (NOT DEFINED VECGUI_BUNDLE_ALL_FONTS)
+    set(VECGUI_BUNDLE_ALL_FONTS OFF CACHE BOOL "Bundle all fallback and emoji fonts from assets/fonts")
+endif ()
+if (NOT DEFINED VECGUI_FONTS)
+    set(VECGUI_FONTS "NotoSans-Regular.ttf;NotoSansSC-Regular.ttf" CACHE STRING "Font filenames under assets/fonts to bundle")
+endif ()
 add_subdirectory(3rd/vecgui)
+
+vecgui_copy_assets(${PROJECT_NAME} "${AVIATEUR_ASSETS_DEST}")
+if (APPLE)
+    set(AVIATEUR_BUNDLE_ASSETS "${CMAKE_BINARY_DIR}/bin/aviateur.app/Contents/Resources/assets")
+    add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E remove_directory "${AVIATEUR_BUNDLE_ASSETS}/fonts"
+            COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${AVIATEUR_ASSETS_DEST}"
+            "${AVIATEUR_BUNDLE_ASSETS}"
+    )
+endif ()
 
 add_subdirectory(3rd/json)
 target_include_directories(${PROJECT_NAME} PRIVATE "3rd/json/include")
