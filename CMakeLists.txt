@@ -18,6 +18,24 @@ endif ()
 
 set(CMAKE_CXX_STANDARD 20)
 
+if (APPLE)
+    include(CheckCXXSourceCompiles)
+    set(_saved_req_flags "${CMAKE_REQUIRED_FLAGS}")
+    set(CMAKE_REQUIRED_FLAGS "-std=c++20")
+    check_cxx_source_compiles("
+        #include <thread>
+        int main() {
+            std::jthread t([](std::stop_token){});
+            return 0;
+        }
+    " HAVE_STD_JTHREAD)
+    set(CMAKE_REQUIRED_FLAGS "${_saved_req_flags}")
+    if (NOT HAVE_STD_JTHREAD)
+        string(APPEND CMAKE_CXX_FLAGS " -fexperimental-library")
+        string(APPEND CMAKE_EXE_LINKER_FLAGS " -fexperimental-library")
+    endif ()
+endif ()
+
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
