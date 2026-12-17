@@ -5,6 +5,9 @@ HOST="127.0.0.1"
 PORT="5600"
 CODEC="h264"
 PAYLOAD_TYPE="96"
+AUDIO_ENABLED=0
+AUDIO_PAYLOAD_TYPE="98"
+AUDIO_BITRATE="64k"
 INPUT=""
 SIZE="1280x720"
 FPS="60"
@@ -26,7 +29,9 @@ Options:
   -m, --multicast           Stream to APFPV multicast group 224.0.0.1
       --local-addr <ip>     Local interface IP for outgoing RTP/multicast
   -p, --port <port>         Destination UDP port (default: ${PORT})
-      --pt <num>            RTP payload type (default: ${PAYLOAD_TYPE})
+      --pt <num>            Video RTP payload type (default: ${PAYLOAD_TYPE})
+  -a, --audio               Also stream Opus audio on the same RTP port
+      --audio-pt <num>      Audio RTP payload type (default: ${AUDIO_PAYLOAD_TYPE})
   -b, --bitrate <rate>      Video bitrate (default: ${BITRATE})
       --pkt-size <bytes>    Max RTP packet size (default: ${PKT_SIZE})
   -h, --help                Show this help message
@@ -63,6 +68,14 @@ while [[ $# -gt 0 ]]; do
       PAYLOAD_TYPE="$2"
       shift 2
       ;;
+    -a|--audio)
+      AUDIO_ENABLED=1
+      shift
+      ;;
+    --audio-pt)
+      AUDIO_PAYLOAD_TYPE="$2"
+      shift 2
+      ;;
     -b|--bitrate)
       BITRATE="$2"
       shift 2
@@ -96,6 +109,9 @@ if [[ -n "$INPUT" ]]; then
   INPUT_ARGS=(-re -stream_loop -1 -i "$INPUT")
 else
   INPUT_ARGS=(-re -f lavfi -i "testsrc=size=${SIZE}:rate=${FPS}")
+  if [[ "$AUDIO_ENABLED" -eq 1 ]]; then
+    INPUT_ARGS+=(-re -f lavfi -i "sine=frequency=440:sample_rate=48000")
+  fi
 fi
 
 case "$CODEC" in
@@ -130,11 +146,35 @@ RTP_URL="rtp://${HOST}:${PORT}?pkt_size=${PKT_SIZE}&connect=0"
 if [[ -n "$LOCAL_ADDR" ]]; then
   RTP_URL="${RTP_URL}&localaddr=${LOCAL_ADDR}"
 fi
-echo "Streaming ${CODEC} (PT=${PAYLOAD_TYPE}) -> ${RTP_URL}"
 
-exec ffmpeg \
-  "${INPUT_ARGS[@]}" \
-  -an \
-  "${CODEC_ARGS[@]}" \
-  -payload_type "$PAYLOAD_TYPE" \
-  -f rtp "$RTP_URL" > /dev/null
+if [[ "$AUDIO_ENABLED" -eq 1 ]]; then
+  echo "Streaming ${CODEC} (PT=${PAYLOAD_TYPE}) + Opus audio (PT=${AUDIO_PAYLOAD_TYPE}) -> ${RTP_URL}"
+  if [[ -n "$INPUT" ]]; then
+    AUDIO_MAP_ARGS=(-map 0:a:0?)
+  else
+    AUDIO_MAP_ARGS=(-map 1:a:0)
+  fi
+  exec ffmpeg \
+    "${INPUT_ARGS[@]}" \
+    -map 0:v:0 \
+    -an \
+    "${CODEC_ARGS[@]}" \
+    -payload_type "$PAYLOAD_TYPE" \
+    -f rtp "$RTP_URL" \
+    "${AUDIO_MAP_ARGS[@]}" \
+    -vn \
+    -c:a libopus \
+    -ar 48000 \
+    -ac 2 \
+    -b:a "$AUDIO_BITRATE" \
+    -payload_type "$AUDIO_PAYLOAD_TYPE" \
+    -f rtp "$RTP_URL" > /dev/null
+else
+  echo "Streaming ${CODEC} (PT=${PAYLOAD_TYPE}) -> ${RTP_URL}"
+  exec ffmpeg \
+    "${INPUT_ARGS[@]}" \
+    -an \
+    "${CODEC_ARGS[@]}" \
+    -payload_type "$PAYLOAD_TYPE" \
+    -f rtp "$RTP_URL" > /dev/null
+fi

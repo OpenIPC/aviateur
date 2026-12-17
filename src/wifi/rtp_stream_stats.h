@@ -40,6 +40,22 @@ struct RtpPacketInfo {
 /// Parse an RTP packet. Returns nothing if it is not RTP version 2 or is truncated.
 std::optional<RtpPacketInfo> parse_rtp(const uint8_t *packet, size_t size);
 
+/// Returns the SDP rtpmap string (e.g. "opus/48000/2") if the RTP payload type
+/// corresponds to a known audio stream, or std::nullopt for video streams.
+inline std::optional<std::string> detect_rtp_audio_rtpmap(uint8_t payload_type) {
+    switch (payload_type) {
+        case 0:
+            return "PCMU/8000";
+        case 8:
+            return "PCMA/8000";
+        case 98:
+        case 111:
+            return "opus/48000/2";
+        default:
+            return std::nullopt;
+    }
+}
+
 /// Counts RTP loss and reordering per 1 s window and computes RFC 3550 interarrival jitter.
 /// Not thread-safe. The caller publishes the results.
 class RtpStreamStats {

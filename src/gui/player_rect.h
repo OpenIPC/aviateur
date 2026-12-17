@@ -22,6 +22,7 @@ public:
     bool playing_ = false;
 
     bool force_software_decoding = false;
+    bool is_muted_ = false;
 
     std::shared_ptr<vecgui::VectorImage> logo_;
     std::shared_ptr<vecgui::RenderImage> render_image_;

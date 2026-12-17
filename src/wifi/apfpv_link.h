@@ -21,8 +21,9 @@ constexpr auto APFPV_MULTICAST_GROUP = "224.0.0.1";
 class ApfpvLink : public VideoLink {
 public:
     struct Callbacks {
-        /// Called on the relay thread when the codec of a new stream is known (also after an SSRC change).
-        std::function<void(const std::string &codec, int payload_type)> on_stream;
+        /// Called on the relay thread when the codec of a new stream is known (also after an SSRC change or audio discovery).
+        std::function<void(const std::string &codec, int payload_type, int audio_pt, const std::string &audio_rtpmap)>
+            on_stream;
         /// Called on the relay thread for every forwarded packet.
         std::function<void()> on_packet;
         std::function<void(bool is_error, const std::string &message)> on_log;
@@ -31,11 +32,12 @@ public:
     explicit ApfpvLink(Callbacks callbacks);
     ~ApfpvLink();
 
-    /// Bind `port`, join the APFPV multicast group, and forward to 127.0.0.1:`player_port`.
+    /// Bind `port`, join the APFPV multicast group, and forward video/audio to loopback ports.
     /// `codec` set to "H264" or "H265" skips detection.
     /// `drone_address` locates the Wi-Fi interface for signal data until the relay learns the real address.
     bool start(int port,
                int player_port,
+               int player_audio_port = 0,
                const std::optional<std::string> &codec = std::nullopt,
                const std::string &drone_address = {});
 
@@ -81,6 +83,7 @@ private:
     wfb_socket_t rx_socket_ = WFB_INVALID_SOCKET;
     wfb_socket_t tx_socket_ = WFB_INVALID_SOCKET;
     int player_port_ = 0;
+    int player_audio_port_ = 0;
     std::optional<std::string> codec_override_;
 
     std::unique_ptr<std::thread> thread_;

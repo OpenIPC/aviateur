@@ -43,6 +43,7 @@ void ApfpvLink::log(bool is_error, const std::string &message) const {
 
 bool ApfpvLink::start(int port,
                       int player_port,
+                      int player_audio_port,
                       const std::optional<std::string> &codec,
                       const std::string &drone_address) {
     if (thread_) {
@@ -51,6 +52,7 @@ bool ApfpvLink::start(int port,
     }
 
     player_port_ = player_port;
+    player_audio_port_ = player_audio_port;
     codec_override_ = codec;
     {
         std::lock_guard lock(drone_address_mutex_);
@@ -149,11 +151,18 @@ void ApfpvLink::run() {
     player_addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
     player_addr.sin_port = htons(static_cast<uint16_t>(player_port_));
 
+    sockaddr_in audio_addr{};
+    audio_addr.sin_family = AF_INET;
+    audio_addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    audio_addr.sin_port = htons(static_cast<uint16_t>(player_audio_port_));
+
     std::vector<uint8_t> buffer(MAX_DATAGRAM_SIZE);
 
     RtpCodecDetector detector;
     RtpStreamStats stats;
     bool stream_announced = false;
+    std::optional<std::pair<std::string, int>> video_stream;
+    std::optional<std::pair<int, std::string>> audio_stream;
     uint32_t last_source = 0;
     RtpStreamStats::Clock::time_point last_source_arrival{};
 
@@ -179,14 +188,6 @@ void ApfpvLink::run() {
             if (info && (source.sin_addr.s_addr == last_source || arrival - last_source_arrival > SOURCE_TIMEOUT)) {
                 last_source_arrival = arrival;
 
-                // Forward unchanged. FFmpeg reads the stream through the SDP announced in on_stream.
-                wfb_sendto(tx_socket_,
-                           buffer.data(),
-                           static_cast<size_t>(size),
-                           0,
-                           reinterpret_cast<sockaddr *>(&player_addr),
-                           sizeof(player_addr));
-
                 if (callbacks_.on_packet) {
                     callbacks_.on_packet();
                 }
@@ -202,22 +203,60 @@ void ApfpvLink::run() {
                     log(false, std::string("APFPV drone address: ") + address);
                 }
 
-                if (!stats.on_packet(*info, arrival)) {
-                    log(false, "APFPV stream SSRC changed");
-                    stream_announced = false;
-                    detector.reset();
-                }
-
-                if (!stream_announced) {
-                    auto codec = codec_override_;
-                    if (!codec) {
-                        codec = detector.feed(buffer.data(), static_cast<size_t>(size));
+                if (const auto audio_rtpmap = detect_rtp_audio_rtpmap(info->payload_type)) {
+                    if (player_audio_port_ > 0) {
+                        wfb_sendto(tx_socket_,
+                                   buffer.data(),
+                                   static_cast<size_t>(size),
+                                   0,
+                                   reinterpret_cast<sockaddr *>(&audio_addr),
+                                   sizeof(audio_addr));
                     }
-                    if (codec) {
-                        stream_announced = true;
-                        log(false, "APFPV stream: " + *codec + ", payload type " + std::to_string(info->payload_type));
-                        if (callbacks_.on_stream) {
-                            callbacks_.on_stream(*codec, info->payload_type);
+
+                    const int audio_pt = static_cast<int>(info->payload_type);
+                    if (!audio_stream || audio_stream->first != audio_pt || audio_stream->second != *audio_rtpmap) {
+                        audio_stream = std::make_pair(audio_pt, *audio_rtpmap);
+                        log(false,
+                            "APFPV audio stream: " + *audio_rtpmap + ", payload type " + std::to_string(audio_pt));
+                        if (stream_announced && video_stream && callbacks_.on_stream) {
+                            callbacks_.on_stream(video_stream->first,
+                                                 video_stream->second,
+                                                 audio_stream->first,
+                                                 audio_stream->second);
+                        }
+                    }
+                } else {
+                    // Forward unchanged. FFmpeg reads the stream through the SDP announced in on_stream.
+                    wfb_sendto(tx_socket_,
+                               buffer.data(),
+                               static_cast<size_t>(size),
+                               0,
+                               reinterpret_cast<sockaddr *>(&player_addr),
+                               sizeof(player_addr));
+
+                    if (!stats.on_packet(*info, arrival)) {
+                        log(false, "APFPV stream SSRC changed");
+                        stream_announced = false;
+                        video_stream.reset();
+                        detector.reset();
+                    }
+
+                    if (!stream_announced) {
+                        auto codec = codec_override_;
+                        if (!codec) {
+                            codec = detector.feed(buffer.data(), static_cast<size_t>(size));
+                        }
+                        if (codec) {
+                            stream_announced = true;
+                            video_stream = std::make_pair(*codec, static_cast<int>(info->payload_type));
+                            log(false,
+                                "APFPV stream: " + *codec + ", payload type " + std::to_string(info->payload_type));
+                            if (callbacks_.on_stream) {
+                                callbacks_.on_stream(video_stream->first,
+                                                     video_stream->second,
+                                                     audio_stream ? audio_stream->first : -1,
+                                                     audio_stream ? audio_stream->second : "");
+                            }
                         }
                     }
                 }

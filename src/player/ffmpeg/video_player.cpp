@@ -311,10 +311,18 @@ void VideoPlayerFfmpeg::stop() {
     }
 
     if (analysisThread.joinable()) {
-        analysisThread.join();
+        if (analysisThread.get_id() == std::this_thread::get_id()) {
+            analysisThread.detach();
+        } else {
+            analysisThread.join();
+        }
     }
     if (decodeThread.joinable()) {
-        decodeThread.join();
+        if (decodeThread.get_id() == std::this_thread::get_id()) {
+            decodeThread.detach();
+        } else {
+            decodeThread.join();
+        }
     }
 
     {
@@ -332,11 +340,13 @@ void VideoPlayerFfmpeg::stop() {
 }
 
 void VideoPlayerFfmpeg::set_muted(bool muted) {
+    isMuted = muted;
+
     if (!decoder || !decoder->HasAudio()) {
         return;
     }
 
-    if (!muted && decoder) {
+    if (!muted) {
         decoder->ClearAudioBuff();
 
         if (!enableAudio()) {
@@ -345,9 +355,6 @@ void VideoPlayerFfmpeg::set_muted(bool muted) {
     } else {
         disableAudio();
     }
-
-    isMuted = muted;
-    // emit onMutedChanged(muted);
 }
 
 VideoPlayerFfmpeg::~VideoPlayerFfmpeg() {

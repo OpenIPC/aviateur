@@ -353,28 +353,21 @@ void PlayerRect::on_ready() {
         sw_button->on_toggled.connect(callback);
     }
 
-    // {
-    //     video_stabilization_button_ = std::make_shared<vecgui::CheckButton>();
-    //     video_stabilization_button_->set_text(FTR("video stab"));
-    //     vbox->add_child(video_stabilization_button_);
-    //
-    //     auto callback = [this](bool toggled) {
-    //         player_->yuvRenderer_->mStabilize = toggled;
-    //         if (toggled) {
-    //             show_red_tip(FTR("video stab warning"));
-    //         }
-    //     };
-    //     video_stabilization_button_->on_toggled.connect(callback);
-    // }
-    //
-    // {
-    //     low_light_enhancement_button_ = std::make_shared<vecgui::CheckButton>();
-    //     low_light_enhancement_button_->set_text(FTR("low light enhancement"));
-    //     vbox->add_child(low_light_enhancement_button_);
-    //
-    //     auto callback = [this](bool toggled) { player_->yuvRenderer_->mLowLightEnhancement = toggled; };
-    //     low_light_enhancement_button_->on_toggled.connect(callback);
-    // }
+    {
+        auto mute_button = std::make_shared<vecgui::CheckButton>();
+        mute_button->set_custom_minimum_size({0, button_height});
+        mute_button->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
+        mute_button->set_text(context->translation_server->get_translation("mute"));
+        video_tab_grid->add_child(mute_button);
+
+        auto callback = [this](bool toggled) {
+            is_muted_ = toggled;
+            if (player_) {
+                player_->set_muted(toggled);
+            }
+        };
+        mute_button->on_toggled.connect(callback);
+    }
 
     auto onBitrateUpdate = [this](uint64_t bitrate) {
         auto context = this->get_context();
@@ -542,6 +535,7 @@ void PlayerRect::start_playing(const std::string &url) {
         player_ = std::make_shared<VideoPlayerFfmpeg>(render_context->get_device(), render_context->get_queue());
     }
 
+    player_->set_muted(is_muted_);
     player_->play(url, force_software_decoding);
 
     texture = render_image_;

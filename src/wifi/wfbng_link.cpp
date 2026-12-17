@@ -17,7 +17,9 @@
 #include "WiFiDriver.h"
 #include "cross/endian.h"
 #include "logger.h"
+#include "net_compat.h"
 #include "rtp.h"
+#include "rtp_stream_stats.h"
 #include "rx_frame.h"
 #include "signal_quality.h"
 
@@ -48,8 +50,26 @@ public:
                 const std::string &keypair,
                 uint64_t epoch,
                 uint32_t channel_id,
-                int snd_buf_size)
-        : AggregatorUDPv4(client_addr, client_port, keypair, epoch, channel_id, snd_buf_size) {}
+                int snd_buf_size,
+                int audio_port = 0)
+        : AggregatorUDPv4(client_addr, client_port, keypair, epoch, channel_id, snd_buf_size),
+          audio_port_(audio_port) {
+        if (audio_port_ > 0) {
+            audio_sockfd_ = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+            if (audio_sockfd_ != WFB_INVALID_SOCKET) {
+                audio_addr_.sin_family = AF_INET;
+                inet_pton(AF_INET, client_addr.c_str(), &audio_addr_.sin_addr);
+                audio_addr_.sin_port = htons(static_cast<uint16_t>(audio_port_));
+            }
+        }
+    }
+
+    ~AggregatorX() override {
+        if (audio_sockfd_ != WFB_INVALID_SOCKET) {
+            wfb_close(audio_sockfd_);
+            audio_sockfd_ = WFB_INVALID_SOCKET;
+        }
+    }
 
 protected:
     void send_to_socket(const uint8_t *payload, uint16_t packet_size) override {
@@ -61,6 +81,30 @@ protected:
         }
 
         auto *header = (RtpHeader *)payload;
+
+        if (const auto audio_rtpmap = detect_rtp_audio_rtpmap(header->pt)) {
+            if (audio_sockfd_ != WFB_INVALID_SOCKET && audio_port_ > 0) {
+                wfb_sendto(audio_sockfd_,
+                           payload,
+                           packet_size,
+                           0,
+                           reinterpret_cast<sockaddr *>(&audio_addr_),
+                           sizeof(audio_addr_));
+            }
+
+            if (!audio_info_ || audio_info_->payload_type != header->pt || audio_info_->rtpmap != *audio_rtpmap) {
+                audio_info_ = GuiInterface::AudioRtpInfo{header->pt, audio_port_, *audio_rtpmap};
+                if (prev_seq_num.has_value()) {
+                    GuiInterface::Instance().NotifyRtpStream(current_pt_,
+                                                             current_ssrc_,
+                                                             GuiInterface::Instance().playerPort,
+                                                             GuiInterface::Instance().playerCodec,
+                                                             audio_info_);
+                }
+            }
+            return;
+        }
+
         const uint16_t seq_num = be16toh(header->seq);
         const uint32_t ssrc = be32toh(header->ssrc);
         const auto now = std::chrono::steady_clock::now();
@@ -80,7 +124,8 @@ protected:
                 GuiInterface::Instance().NotifyRtpStream(header->pt,
                                                          ssrc,
                                                          GuiInterface::Instance().playerPort,
-                                                         GuiInterface::Instance().playerCodec);
+                                                         GuiInterface::Instance().playerCodec,
+                                                         audio_info_);
             }
             current_ssrc_ = ssrc;
             current_pt_ = header->pt;
@@ -104,6 +149,10 @@ private:
     uint32_t current_ssrc_ = 0;
     uint8_t current_pt_ = 0;
     std::chrono::steady_clock::time_point last_pkt_time_{};
+    int audio_port_ = 0;
+    wfb_socket_t audio_sockfd_ = WFB_INVALID_SOCKET;
+    sockaddr_in audio_addr_{};
+    std::optional<GuiInterface::AudioRtpInfo> audio_info_;
 };
 
 namespace {
@@ -700,7 +749,8 @@ void WfbngLink::handle_80211_frame(const Packet &packet) {
                                                          key_path.c_str(),
                                                          epoch,
                                                          video_channel_id_f,
-                                                         0);
+                                                         0,
+                                                         GuiInterface::Instance().playerAudioPort);
     }
     if (!udp_aggregator) {
         udp_aggregator =

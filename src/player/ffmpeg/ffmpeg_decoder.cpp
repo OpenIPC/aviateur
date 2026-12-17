@@ -742,7 +742,12 @@ void FfmpegDecoder::CloseVideo() {
 }
 
 void FfmpegDecoder::CloseAudio() {
-    ClearAudioBuff();
+    {
+        std::lock_guard lck(abBuffMtx);
+        if (audioFifoBuffer) {
+            av_fifo_freep2(&audioFifoBuffer);
+        }
+    }
 
     if (pAudioCodecCtx) {
         avcodec_free_context(&pAudioCodecCtx);
@@ -897,8 +902,7 @@ void FfmpegDecoder::ClearAudioBuff() {
     std::lock_guard lck(abBuffMtx);
 
     if (audioFifoBuffer) {
-        av_fifo_freep2(&audioFifoBuffer);
-        audioFifoBuffer = nullptr;
+        av_fifo_reset2(audioFifoBuffer);
     }
 }
 

@@ -364,12 +364,17 @@ public:
         if (forward_port.has_value()) {
             Instance().ini_[CONFIG_WIFI][WIFI_FORWARD_PORT] = forward_port.value();
             Instance().playerPort = std::stoi(forward_port.value());
+            Instance().playerAudioPort = Instance().playerPort;
         } else {
             Instance().ini_[CONFIG_WIFI][WIFI_FORWARD_PORT] = "";
             Instance().playerPort = GetFreePort(DEFAULT_PORT);
+            Instance().playerAudioPort = GetFreePort(Instance().playerPort + 2);
         }
 
-        Instance().PutLog(LogLevel::Info, "Using port: {}", Instance().playerPort);
+        Instance().PutLog(LogLevel::Info,
+                          "Using ports: video={}, audio={}",
+                          Instance().playerPort,
+                          Instance().playerAudioPort);
 
         // If no custom key provided by the user, use the default key.
         if (gsKeyPath.empty()) {
@@ -404,13 +409,24 @@ public:
     static bool StartApfpv(int port, const std::string &codec, const std::string &drone_address) {
         Instance().forward_port_.reset();
         Instance().playerPort = GetFreePort(DEFAULT_PORT);
+        Instance().playerAudioPort = GetFreePort(Instance().playerPort + 2);
         Instance().rtpPktCount_ = 0;
 
-        Instance().PutLog(LogLevel::Info, "Using port: {}", Instance().playerPort);
+        Instance().PutLog(LogLevel::Info,
+                          "Using ports: video={}, audio={}",
+                          Instance().playerPort,
+                          Instance().playerAudioPort);
 
         ApfpvLink::Callbacks callbacks;
-        callbacks.on_stream = [](const std::string &stream_codec, int payload_type) {
-            Instance().NotifyRtpStream(payload_type, 0, Instance().playerPort, stream_codec);
+        callbacks.on_stream = [](const std::string &stream_codec,
+                                 int payload_type,
+                                 int audio_pt,
+                                 const std::string &audio_rtpmap) {
+            std::optional<AudioRtpInfo> audio;
+            if (audio_pt >= 0 && !audio_rtpmap.empty()) {
+                audio = AudioRtpInfo{audio_pt, Instance().playerAudioPort, audio_rtpmap};
+            }
+            Instance().NotifyRtpStream(payload_type, 0, Instance().playerPort, stream_codec, audio);
         };
         callbacks.on_packet = [] { Instance().rtpPktCount_++; };
         callbacks.on_log = [](bool is_error, const std::string &message) {
@@ -423,7 +439,7 @@ public:
         }
 
         auto link = std::make_shared<ApfpvLink>(std::move(callbacks));
-        if (!link->start(port, Instance().playerPort, codec_override, drone_address)) {
+        if (!link->start(port, Instance().playerPort, Instance().playerAudioPort, codec_override, drone_address)) {
             return false;
         }
         Instance().apfpv_link_ = link;
@@ -464,7 +480,16 @@ public:
         }
     }
 
-    static std::string BuildSdp(const std::string &codec, int payloadType, int port) {
+    struct AudioRtpInfo {
+        int payload_type = 0;
+        int port = 0;
+        std::string rtpmap;
+    };
+
+    static std::string BuildSdp(const std::string &codec,
+                                int payloadType,
+                                int port,
+                                const std::optional<AudioRtpInfo> &audio = std::nullopt) {
         std::stringstream sdp;
         sdp << "v=0\n";
         sdp << "o=- 0 0 IN IP4 127.0.0.1\n";
@@ -473,10 +498,18 @@ public:
         sdp << "t=0 0\n";
         sdp << "m=video " << port << " RTP/AVP " << payloadType << "\n";
         sdp << "a=rtpmap:" << payloadType << " " << codec << "/90000\n";
+        if (audio) {
+            sdp << "m=audio " << audio->port << " RTP/AVP " << audio->payload_type << "\n";
+            sdp << "a=rtpmap:" << audio->payload_type << " " << audio->rtpmap << "\n";
+        }
 
         Instance().PutLog(LogLevel::Info,
                           "Generated SDP: Codec: " + codec + ", Payload type: " + std::to_string(payloadType) +
-                              ", Port: " + std::to_string(port));
+                              ", Port: " + std::to_string(port) +
+                              (audio ? (", Audio: " + audio->rtpmap + ", Audio PT: " +
+                                        std::to_string(audio->payload_type) + ", Audio Port: " +
+                                        std::to_string(audio->port))
+                                     : ""));
         return sdp.str();
     }
 
@@ -486,12 +519,16 @@ public:
         EmitLog(level, str);
     }
 
-    void NotifyRtpStream(int pt, uint16_t ssrc, int port, const std::string &codec) {
+    void NotifyRtpStream(int pt,
+                         uint16_t ssrc,
+                         int port,
+                         const std::string &codec,
+                         const std::optional<AudioRtpInfo> &audio = std::nullopt) {
         if (Instance().forward_port_.has_value()) {
             return;
         }
 
-        std::string sdpContent = BuildSdp(codec, pt, port);
+        std::string sdpContent = BuildSdp(codec, pt, port, audio);
 
         EmitRtpStream(sdpContent);
     }
@@ -590,6 +627,7 @@ public:
     std::atomic<long long> rtpPktCount_{0};
 
     int playerPort = 0;
+    int playerAudioPort = 0;
     std::string playerCodec;
 
     bool dark_mode_ = false;
