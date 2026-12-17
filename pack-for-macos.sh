@@ -5,6 +5,9 @@ GREEN='\033[0;32m'
 RED='\033[0;31m'
 NC='\033[0m'
 
+VERSION="${VERSION:-}"
+MACOS_DEPLOYMENT_TARGET="${MACOS_DEPLOYMENT_TARGET:-15.0}"
+
 echo -e "${GREEN}Building Aviateur for macOS...${NC}"
 
 rm -rf build-macos
@@ -17,7 +20,7 @@ echo -e "${GREEN}Configuring CMake...${NC}"
 cmake .. \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX="$INSTALL_DIR" \
-    -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3 \
+    -DCMAKE_OSX_DEPLOYMENT_TARGET="$MACOS_DEPLOYMENT_TARGET" \
     -DCMAKE_OSX_ARCHITECTURES="arm64"
 
 echo -e "${GREEN}Compiling...${NC}"
@@ -183,7 +186,14 @@ cp -r "$APP_BUNDLE" "$DMG_DIR/"
 
 ln -s /Applications "$DMG_DIR/Applications"
 
-DMG_FILE="Aviateur-macOS.dmg"
+OUT_DIR="../dist"
+mkdir -p "$OUT_DIR"
+if [ -n "$VERSION" ]; then
+    DMG_NAME="Aviateur-${VERSION}-macos-arm64.dmg"
+else
+    DMG_NAME="Aviateur-macos-arm64.dmg"
+fi
+DMG_FILE="${OUT_DIR}/${DMG_NAME}"
 DMG_SIZE=$(du -sk "$DMG_DIR" | awk '{print $1}')
 DMG_SIZE=$((DMG_SIZE + 20480))
 
@@ -197,7 +207,7 @@ hdiutil create -volname "Aviateur" \
     "$DMG_FILE"
 
 if [ -f "$DMG_FILE" ]; then
-    echo -e "${GREEN}Done! DMG created at: $(pwd)/$DMG_FILE${NC}"
+    echo -e "${GREEN}Done! DMG created at: $DMG_FILE${NC}"
 else
     echo -e "${RED}Error: DMG file not created${NC}"
     exit 1
