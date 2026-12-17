@@ -1,4 +1,4 @@
-name: Release (Linux & Windows)
+name: Release (Linux, Windows & macOS)
 
 on:
   push:
@@ -132,8 +132,54 @@ jobs:
           path: dist/*.zip
           if-no-files-found: error
 
+  build-macos:
+    runs-on: macos-15
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Checkout submodules (skip devourer's nested submodules)
+        shell: bash
+        run: |
+          git submodule update --init --recursive -- 3rd/json 3rd/mINI 3rd/SDL 3rd/vecgui
+          git submodule update --init -- 3rd/devourer
+
+      - name: Resolve version
+        id: meta
+        shell: bash
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            VERSION="${{ github.ref_name }}"
+          elif [[ -n "${{ inputs.version }}" ]]; then
+            VERSION="${{ inputs.version }}"
+          else
+            VERSION="dev-${GITHUB_SHA::7}"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Install dependency libraries (Homebrew)
+        run: |
+          brew install pkgconf libusb ffmpeg libsodium cmake
+
+      - name: Build and package DMG
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          chmod +x ./pack-for-macos.sh
+          ./pack-for-macos.sh
+
+      - name: Upload macOS artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: aviateur-macos-arm64
+          path: dist/*.dmg
+          if-no-files-found: error
+
   release:
-    needs: [build-linux, build-windows]
+    needs: [build-linux, build-windows, build-macos]
     runs-on: ubuntu-latest
     if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.create_release)
 
