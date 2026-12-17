@@ -125,8 +125,7 @@ target_include_directories(${PROJECT_NAME} PRIVATE "3rd/json/include")
 add_subdirectory(3rd/mINI)
 target_include_directories(${PROJECT_NAME} PRIVATE "3rd/mINI/src")
 
-add_subdirectory(3rd/SDL)
-target_include_directories(${PROJECT_NAME} PRIVATE "3rd/SDL/include")
+target_include_directories(${PROJECT_NAME} PRIVATE "3rd/miniaudio")
 
 target_include_directories(${PROJECT_NAME} PRIVATE "src/wifi/wfb-ng/include")
 
@@ -140,7 +139,6 @@ if (WIN32)
             unofficial-sodium::sodium
             devourer
             vecgui
-            SDL3::SDL3-static
     )
 elseif (APPLE)
     target_link_libraries(${PROJECT_NAME} PRIVATE
@@ -148,9 +146,10 @@ elseif (APPLE)
             PkgConfig::LIBSODIUM
             devourer
             vecgui
-            SDL3::SDL3-static
             pcap
             "-framework Foundation"
+            "-framework CoreAudio"
+            "-framework AudioToolbox"
     )
 else ()
     target_link_libraries(${PROJECT_NAME} PRIVATE
@@ -158,8 +157,9 @@ else ()
             PkgConfig::LIBSODIUM
             devourer
             vecgui
-            SDL3::SDL3-static
             pcap
+            ${CMAKE_DL_LIBS}
+            pthread
     )
 endif ()
 

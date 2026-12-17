@@ -1,9 +1,16 @@
 #include "video_player.h"
 
-#include <SDL3/SDL.h>
-#include <SDL3/SDL_audio.h>
+#define MINIAUDIO_IMPLEMENTATION
+#define MA_NO_DECODING
+#define MA_NO_ENCODING
+#define MA_NO_GENERATION
+#define MA_NO_RESOURCE_MANAGER
+#define MA_NO_NODE_GRAPH
+#define MA_NO_ENGINE
+#include <miniaudio.h>
 #include <libavutil/frame.h>
 
+#include <cstring>
 #include <future>
 #include <sstream>
 
@@ -14,11 +21,7 @@
 
 VideoPlayerFfmpeg::VideoPlayerFfmpeg(const std::shared_ptr<Pathfinder::Device> &device,
                                      const std::shared_ptr<Pathfinder::Queue> &queue)
-    : VideoPlayer(device, queue) {
-    if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) {
-        GuiInterface::Instance().PutLog(LogLevel::Warn, "SDL init audio failed!");
-    }
-}
+    : VideoPlayer(device, queue) {}
 
 void VideoPlayerFfmpeg::update(float dt) {
     if (should_stop_playing_) {
@@ -349,8 +352,6 @@ void VideoPlayerFfmpeg::set_muted(bool muted) {
 
 VideoPlayerFfmpeg::~VideoPlayerFfmpeg() {
     stop();
-
-    SDL_QuitSubSystem(SDL_INIT_AUDIO);
 }
 
 std::string VideoPlayerFfmpeg::capture_jpeg() {
@@ -565,19 +566,21 @@ std::shared_ptr<FfmpegDecoder> VideoPlayerFfmpeg::getDecoder() const {
     return decoder;
 }
 
-void SDLCALL audio_callback(void *userdata, SDL_AudioStream *stream, int additional_amount, int total_amount) {
-    if (additional_amount > 0) {
-        Uint8 *data = SDL_stack_alloc(Uint8, additional_amount);
-        if (data) {
-            auto *player = static_cast<VideoPlayerFfmpeg *>(userdata);
+void audio_callback(ma_device *pDevice, void *pOutput, const void *pInput, ma_uint32 frameCount) {
+    (void)pInput;
+    auto *player = static_cast<VideoPlayerFfmpeg *>(pDevice->pUserData);
+    if (!player || !player->getDecoder()) {
+        return;
+    }
 
-            const bool ret = player->getDecoder()->ReadAudioBuff(data, additional_amount);
+    const ma_uint32 bytesPerFrame = ma_get_bytes_per_frame(pDevice->playback.format, pDevice->playback.channels);
+    const size_t byteCount = static_cast<size_t>(frameCount) * bytesPerFrame;
+    if (byteCount == 0) {
+        return;
+    }
 
-            if (ret) {
-                SDL_PutAudioStreamData(stream, data, additional_amount);
-                SDL_stack_free(data);
-            }
-        }
+    if (!player->getDecoder()->ReadAudioBuff(static_cast<uint8_t *>(pOutput), byteCount)) {
+        std::memset(pOutput, 0, byteCount);
     }
 }
 
@@ -588,22 +591,41 @@ bool VideoPlayerFfmpeg::enableAudio() {
     if (!decoder->HasAudio()) {
         return false;
     }
-    if (stream) {
-        GuiInterface::Instance().PutLog(LogLevel::Warn, "Audio stream already exists!");
+    if (audioDevice_) {
+        GuiInterface::Instance().PutLog(LogLevel::Warn, "Audio device already exists!");
         return false;
     }
 
-    const SDL_AudioSpec spec = {SDL_AUDIO_S16, decoder->GetAudioChannelCount(), decoder->GetAudioSampleRate()};
-    stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, audio_callback, this);
-    SDL_ResumeAudioDevice(SDL_GetAudioStreamDevice(stream));
+    ma_device_config config = ma_device_config_init(ma_device_type_playback);
+    config.playback.format = ma_format_s16;
+    config.playback.channels = static_cast<ma_uint32>(decoder->GetAudioChannelCount());
+    config.sampleRate = static_cast<ma_uint32>(decoder->GetAudioSampleRate());
+    config.dataCallback = audio_callback;
+    config.pUserData = this;
 
+    auto *device = new ma_device{};
+    if (ma_device_init(nullptr, &config, device) != MA_SUCCESS) {
+        delete device;
+        GuiInterface::Instance().PutLog(LogLevel::Warn, "Miniaudio init audio device failed!");
+        return false;
+    }
+
+    if (ma_device_start(device) != MA_SUCCESS) {
+        ma_device_uninit(device);
+        delete device;
+        GuiInterface::Instance().PutLog(LogLevel::Warn, "Miniaudio start audio device failed!");
+        return false;
+    }
+
+    audioDevice_ = device;
     return true;
 }
 
 void VideoPlayerFfmpeg::disableAudio() {
-    if (stream) {
-        SDL_CloseAudioDevice(SDL_GetAudioStreamDevice(stream));
-        stream = nullptr;
+    if (audioDevice_) {
+        ma_device_uninit(audioDevice_);
+        delete audioDevice_;
+        audioDevice_ = nullptr;
     }
 }
 

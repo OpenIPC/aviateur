@@ -79,13 +79,13 @@ drone with minimal lag, supporting modern codecs and hardware acceleration.
 1. Install [vcpkg](https://github.com/microsoft/vcpkg).
 2. Install dependencies:
    ```powershell
-   .\vcpkg install libusb ffmpeg libsodium sdl3
+   .\vcpkg install libusb ffmpeg libsodium
    ```
 3. Set `VCPKG_ROOT` environment variable to your vcpkg path.
 4. Build:
    ```bash
    git clone https://github.com/OpenIPC/aviateur
-   git submodule update --init --recursive -- 3rd/json 3rd/mINI 3rd/SDL 3rd/vecgui
+   git submodule update --init --recursive -- 3rd/json 3rd/mINI 3rd/vecgui
    git submodule update --init -- 3rd/devourer
    mkdir build && cd build
    cmake ..
@@ -99,7 +99,7 @@ sudo apt install cmake libavformat-dev libavcodec-dev libswresample-dev \
                  libswscale-dev libavutil-dev libvulkan-dev libusb-1.0-0-dev \
                  libsodium-dev xorg-dev libpcap-dev
 git clone https://github.com/OpenIPC/aviateur
-git submodule update --init --recursive -- 3rd/json 3rd/mINI 3rd/SDL 3rd/vecgui
+git submodule update --init --recursive -- 3rd/json 3rd/mINI 3rd/vecgui
 git submodule update --init -- 3rd/devourer
 mkdir build && cd build
 cmake ..
@@ -109,9 +109,9 @@ make
 #### macOS (Homebrew)
 
 ```bash
-brew install pkgconf libusb ffmpeg libsodium libpcap cmake sdl3
+brew install pkgconf libusb ffmpeg libsodium libpcap cmake
 git clone https://github.com/OpenIPC/aviateur
-git submodule update --init --recursive -- 3rd/json 3rd/mINI 3rd/SDL 3rd/vecgui
+git submodule update --init --recursive -- 3rd/json 3rd/mINI 3rd/vecgui
 git submodule update --init -- 3rd/devourer
 mkdir build && cd build
 cmake ..

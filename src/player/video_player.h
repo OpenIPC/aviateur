@@ -12,8 +12,6 @@
 #include "ffmpeg/mp4_encoder.h"
 #include "yuv_renderer.h"
 
-struct SDL_AudioStream;
-
 class VideoPlayer {
 public:
     VideoPlayer(std::shared_ptr<Pathfinder::Device> device, std::shared_ptr<Pathfinder::Queue> queue);

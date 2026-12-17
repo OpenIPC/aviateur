@@ -10,7 +10,7 @@
 #include "gif_encoder.h"
 #include "mp4_encoder.h"
 
-struct SDL_AudioStream;
+struct ma_device;
 
 class VideoPlayerFfmpeg final : public VideoPlayer {
 public:
@@ -48,7 +48,7 @@ protected:
 
     std::queue<std::shared_ptr<AVFrame>> videoFrameQueue;
 
-    SDL_AudioStream *stream{};
+    ma_device *audioDevice_{};
 
     std::shared_ptr<AVFrame> lastFrame_;
 
