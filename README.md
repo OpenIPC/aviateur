@@ -60,8 +60,12 @@ drone with minimal lag, supporting modern codecs and hardware acceleration.
 
 ### macOS (AppleSilicon)
 
-1. Mount DMG, move the executable to Applications.
-2. Launch app.
+1. Mount DMG and move `aviateur.app` to `Applications`.
+2. Remove the macOS quarantine attribute (required because the app is not notarized):
+   ```bash
+   xattr -cr /Applications/aviateur.app
+   ```
+3. Launch app.
 
 ## How to Build
 
