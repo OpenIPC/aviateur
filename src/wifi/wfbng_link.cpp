@@ -46,13 +46,13 @@ inline bool isH264(const uint8_t *data) {
 class AggregatorX : public AggregatorUDPv4 {
 public:
     AggregatorX(const std::string &client_addr,
-                int client_port,
+                int video_port,
                 const std::string &keypair,
                 uint64_t epoch,
                 uint32_t channel_id,
                 int snd_buf_size,
                 int audio_port = 0)
-        : AggregatorUDPv4(client_addr, client_port, keypair, epoch, channel_id, snd_buf_size),
+        : AggregatorUDPv4(client_addr, video_port, keypair, epoch, channel_id, snd_buf_size),
           audio_port_(audio_port) {
         if (audio_port_ > 0) {
             audio_sockfd_ = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
@@ -97,8 +97,8 @@ protected:
                 if (prev_seq_num.has_value()) {
                     GuiInterface::Instance().NotifyRtpStream(current_pt_,
                                                              current_ssrc_,
-                                                             GuiInterface::Instance().playerPort,
-                                                             GuiInterface::Instance().playerCodec,
+                                                             GuiInterface::Instance().playerVideoPort,
+                                                             GuiInterface::Instance().playerVideoCodec,
                                                              audio_info_);
                 }
             }
@@ -119,12 +119,13 @@ protected:
 
         if (is_stream_reset) {
             const std::string detected_codec = isH264(header->getPayloadData()) ? "H264" : "H265";
-            if (is_first_pkt || detected_codec != GuiInterface::Instance().playerCodec || current_pt_ != header->pt) {
-                GuiInterface::Instance().playerCodec = detected_codec;
+            if (is_first_pkt || detected_codec != GuiInterface::Instance().playerVideoCodec ||
+                current_pt_ != header->pt) {
+                GuiInterface::Instance().playerVideoCodec = detected_codec;
                 GuiInterface::Instance().NotifyRtpStream(header->pt,
                                                          ssrc,
-                                                         GuiInterface::Instance().playerPort,
-                                                         GuiInterface::Instance().playerCodec,
+                                                         GuiInterface::Instance().playerVideoPort,
+                                                         GuiInterface::Instance().playerVideoCodec,
                                                          audio_info_);
             }
             current_ssrc_ = ssrc;
@@ -745,7 +746,7 @@ void WfbngLink::handle_80211_frame(const Packet &packet) {
 
     if (!video_aggregator) {
         video_aggregator = std::make_unique<AggregatorX>(client_addr,
-                                                         GuiInterface::Instance().playerPort,
+                                                         GuiInterface::Instance().playerVideoPort,
                                                          key_path.c_str(),
                                                          epoch,
                                                          video_channel_id_f,

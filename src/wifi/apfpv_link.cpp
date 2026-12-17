@@ -42,7 +42,7 @@ void ApfpvLink::log(bool is_error, const std::string &message) const {
 }
 
 bool ApfpvLink::start(int port,
-                      int player_port,
+                      int player_video_port,
                       int player_audio_port,
                       const std::optional<std::string> &codec,
                       const std::string &drone_address) {
@@ -51,7 +51,7 @@ bool ApfpvLink::start(int port,
         return false;
     }
 
-    player_port_ = player_port;
+    player_video_port_ = player_video_port;
     player_audio_port_ = player_audio_port;
     codec_override_ = codec;
     {
@@ -94,7 +94,8 @@ bool ApfpvLink::start(int port,
 
     log(false,
         "APFPV link listening on UDP " + std::to_string(port) +
-            ", forwarding to 127.0.0.1:" + std::to_string(player_port));
+            ", forwarding video to 127.0.0.1:" + std::to_string(player_video_port_) +
+            ", audio to 127.0.0.1:" + std::to_string(player_audio_port_));
 
     should_stop_ = false;
     thread_ = std::make_unique<std::thread>([this] { run(); });
@@ -149,7 +150,7 @@ void ApfpvLink::run() {
     sockaddr_in player_addr{};
     player_addr.sin_family = AF_INET;
     player_addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    player_addr.sin_port = htons(static_cast<uint16_t>(player_port_));
+    player_addr.sin_port = htons(static_cast<uint16_t>(player_video_port_));
 
     sockaddr_in audio_addr{};
     audio_addr.sin_family = AF_INET;

@@ -363,17 +363,17 @@ public:
         // Set port.
         if (forward_port.has_value()) {
             Instance().ini_[CONFIG_WIFI][WIFI_FORWARD_PORT] = forward_port.value();
-            Instance().playerPort = std::stoi(forward_port.value());
-            Instance().playerAudioPort = Instance().playerPort;
+            Instance().playerVideoPort = std::stoi(forward_port.value());
+            Instance().playerAudioPort = Instance().playerVideoPort;
         } else {
             Instance().ini_[CONFIG_WIFI][WIFI_FORWARD_PORT] = "";
-            Instance().playerPort = GetFreePort(DEFAULT_PORT);
-            Instance().playerAudioPort = GetFreePort(Instance().playerPort + 2);
+            Instance().playerVideoPort = GetFreePort(DEFAULT_PORT);
+            Instance().playerAudioPort = GetFreePort(Instance().playerVideoPort + 2);
         }
 
         Instance().PutLog(LogLevel::Info,
                           "Using ports: video={}, audio={}",
-                          Instance().playerPort,
+                          Instance().playerVideoPort,
                           Instance().playerAudioPort);
 
         // If no custom key provided by the user, use the default key.
@@ -408,13 +408,13 @@ public:
     /// `drone_address` locates the Wi-Fi interface for the link score bar.
     static bool StartApfpv(int port, const std::string &codec, const std::string &drone_address) {
         Instance().forward_port_.reset();
-        Instance().playerPort = GetFreePort(DEFAULT_PORT);
-        Instance().playerAudioPort = GetFreePort(Instance().playerPort + 2);
+        Instance().playerVideoPort = GetFreePort(DEFAULT_PORT);
+        Instance().playerAudioPort = GetFreePort(Instance().playerVideoPort + 2);
         Instance().rtpPktCount_ = 0;
 
         Instance().PutLog(LogLevel::Info,
                           "Using ports: video={}, audio={}",
-                          Instance().playerPort,
+                          Instance().playerVideoPort,
                           Instance().playerAudioPort);
 
         ApfpvLink::Callbacks callbacks;
@@ -426,7 +426,7 @@ public:
             if (audio_pt >= 0 && !audio_rtpmap.empty()) {
                 audio = AudioRtpInfo{audio_pt, Instance().playerAudioPort, audio_rtpmap};
             }
-            Instance().NotifyRtpStream(payload_type, 0, Instance().playerPort, stream_codec, audio);
+            Instance().NotifyRtpStream(payload_type, 0, Instance().playerVideoPort, stream_codec, audio);
         };
         callbacks.on_packet = [] { Instance().rtpPktCount_++; };
         callbacks.on_log = [](bool is_error, const std::string &message) {
@@ -439,7 +439,7 @@ public:
         }
 
         auto link = std::make_shared<ApfpvLink>(std::move(callbacks));
-        if (!link->start(port, Instance().playerPort, Instance().playerAudioPort, codec_override, drone_address)) {
+        if (!link->start(port, Instance().playerVideoPort, Instance().playerAudioPort, codec_override, drone_address)) {
             return false;
         }
         Instance().apfpv_link_ = link;
@@ -549,11 +549,11 @@ public:
         return wifiFrameCount_;
     }
 
-    int GetPlayerPort() const {
-        return playerPort;
+    int GetPlayerVideoPort() const {
+        return playerVideoPort;
     }
-    std::string GetPlayerCodec() const {
-        return playerCodec;
+    std::string GetPlayerVideoCodec() const {
+        return playerVideoCodec;
     }
 
     static int GetFreePort(int start_port) {
@@ -626,9 +626,9 @@ public:
     /// Number of received RTP packets
     std::atomic<long long> rtpPktCount_{0};
 
-    int playerPort = 0;
+    int playerVideoPort = 0;
     int playerAudioPort = 0;
-    std::string playerCodec;
+    std::string playerVideoCodec;
 
     bool dark_mode_ = false;
     bool auto_check_update_ = true;
