@@ -131,8 +131,9 @@ void ControlPanel::on_ready() {
 
             refresh_dongle_button_ = std::make_shared<vecgui::Button>();
             auto icon =
-                std::make_shared<vecgui::VectorImage>(get_context(), vecgui::get_asset_dir("Refresh.svg"), true);
+                std::make_shared<vecgui::VectorImage>(get_context(), vecgui::get_asset_dir("Refresh.svg"));
             refresh_dongle_button_->set_icon_normal(icon);
+            refresh_dongle_button_->set_icon_tint_mode(vecgui::Button::IconTintMode::FollowAccent);
             refresh_dongle_button_->set_text("");
             refresh_dongle_button_->set_custom_minimum_size({button_height, button_height});
             hbox_container->add_child(refresh_dongle_button_);

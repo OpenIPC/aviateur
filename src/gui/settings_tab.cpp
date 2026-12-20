@@ -214,8 +214,9 @@ void SettingsContainer::on_ready() {
         auto button = std::make_shared<vecgui::Button>();
         button->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
         about_container->add_child(button);
-        auto icon = std::make_shared<vecgui::VectorImage>(context, vecgui::get_asset_dir("icon-github.svg"), true);
+        auto icon = std::make_shared<vecgui::VectorImage>(context, vecgui::get_asset_dir("icon-github.svg"));
         button->set_icon_normal(icon);
+        button->set_icon_tint_mode(vecgui::Button::IconTintMode::FollowText);
         button->set_text("GitHub");
 
         auto callback = [] { open_url(AVIATEUR_REPO_URL); };

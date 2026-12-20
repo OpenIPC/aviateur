@@ -268,8 +268,9 @@ void PlayerRect::on_ready() {
     capture_button->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
     video_tab_grid->add_child(capture_button);
     capture_button->set_text(context->translation_server->get_translation("capture frame"));
-    auto icon = std::make_shared<vecgui::VectorImage>(context, vecgui::get_asset_dir("CaptureImage.svg"), true);
+    auto icon = std::make_shared<vecgui::VectorImage>(context, vecgui::get_asset_dir("CaptureImage.svg"));
     capture_button->set_icon_normal(icon);
+    capture_button->set_icon_tint_mode(vecgui::Button::IconTintMode::FollowAccent);
     auto capture_callback = [this, context] {
         std::string output_file;
         if (player_) {
@@ -287,8 +288,9 @@ void PlayerRect::on_ready() {
     record_button_ = std::make_shared<vecgui::Button>();
     record_button_->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
     video_tab_grid->add_child(record_button_);
-    auto icon2 = std::make_shared<vecgui::VectorImage>(context, vecgui::get_asset_dir("RecordVideo.svg"), true);
+    auto icon2 = std::make_shared<vecgui::VectorImage>(context, vecgui::get_asset_dir("RecordVideo.svg"));
     record_button_->set_icon_normal(icon2);
+    record_button_->set_icon_tint_mode(vecgui::Button::IconTintMode::FollowAccent);
     record_button_->set_text(context->translation_server->get_translation("record mp4") + " (F10)");
 
     auto record_button_raw = record_button_.get();
@@ -326,7 +328,7 @@ void PlayerRect::on_ready() {
     record_button_->on_triggered.connect(record_callback);
 
     {
-        auto open_capture_folder_button = std::make_shared<vecgui::OptionButton>();
+        auto open_capture_folder_button = std::make_shared<vecgui::Button>();
 
         open_capture_folder_button->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
         video_tab_grid->add_child(open_capture_folder_button);

@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Uploaded to: SVG Repo, www.svgrepo.com, Generator: SVG Repo Mixer Tools -->
+
 <svg
-   width="16"
-   height="16"
+   width="32"
+   height="32"
+   viewBox="0 0 32 32"
    version="1.1"
+   fill="#000000"
    id="svg1"
    sodipodi:docname="RecordVideo.svg"
-   inkscape:version="1.4.2 (ebf0e94, 2025-05-08)"
+   inkscape:version="1.4.3 (0d15f75, 2025-12-25)"
    xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
    xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
    xmlns="http://www.w3.org/2000/svg"
@@ -21,18 +25,17 @@
      inkscape:pageopacity="0.0"
      inkscape:pagecheckerboard="0"
      inkscape:deskcolor="#d1d1d1"
-     inkscape:zoom="12.546875"
-     inkscape:cx="-1.4744707"
-     inkscape:cy="10.321295"
-     inkscape:window-width="1033"
-     inkscape:window-height="1011"
-     inkscape:window-x="91"
-     inkscape:window-y="32"
+     inkscape:zoom="27.28125"
+     inkscape:cx="16"
+     inkscape:cy="16"
+     inkscape:window-width="1024"
+     inkscape:window-height="1022"
+     inkscape:window-x="64"
+     inkscape:window-y="30"
      inkscape:window-maximized="0"
      inkscape:current-layer="svg1" />
   <path
-     fill="#c38ef1"
-     d="M1 1v14h1v-2h2v2h8v-2h2v2h1V1h-1v2h-2V1H4v2H2V1zm1 4h2v2H2zm10 0h2v2h-2zM2 9h2v2H2zm10 0h2v2h-2z"
+     d="M 14.4 9.6 c 2.704 0 4.0608 0 4.96 0.768 a 2.5696 2.5696 0 0 1 0.8736 1.376 c 0.1312 0.4864 0.6784 0.7808 1.1136 0.5248 1.9168 -1.1168 2.8736 -1.6768 3.6192 -1.344 a 1.6096 1.6096 0 0 1 0.2912 0.1664 c 0.6624 0.48 0.6624 1.5872 0.6624 3.8016 v 2.3424 c 0 2.2848 0 3.4304 -0.6816 3.9072 a 1.6 1.6 0 0 1 -0.2976 0.1632 c -0.7648 0.3232 -1.7344 -0.2816 -3.6736 -1.4944 -0.4 -0.2496 -0.9152 0.0128 -1.0432 0.4672 a 2.5504 2.5504 0 0 1 -0.864 1.3568 C 18.4576 22.4 17.1008 22.4 14.4 22.4 h -2.24 c -2.7072 0 -4.0608 0 -4.96 -0.768 a 3.216 3.216 0 0 1 -0.352 -0.352 c -0.768 -0.8992 -0.768 -2.2528 -0.768 -4.96 v -0.64 c 0 -2.704 0 -4.0608 0.768 -4.96 0.1056 -0.128 0.224 -0.2432 0.352 -0.352 C 8.0992 9.6 9.4528 9.6 12.16 9.6 h 2.24 z"
      id="path1"
-     style="fill:#000000;fill-opacity:1" />
+     style="fill:#ffffff;fill-opacity:1" />
 </svg>

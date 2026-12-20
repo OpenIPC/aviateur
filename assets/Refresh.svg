@@ -1,38 +1,52 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Uploaded to: SVG Repo, www.svgrepo.com, Generator: SVG Repo Mixer Tools -->
+
 <svg
-   width="16"
-   height="16"
+   width="32"
+   height="32"
+   viewBox="0 0 32 32"
    version="1.1"
-   id="svg1"
+   fill="#000000"
+   id="svg3"
    sodipodi:docname="Refresh.svg"
-   inkscape:version="1.4.2 (ebf0e94, 2025-05-08)"
+   inkscape:version="1.4.3 (0d15f75, 2025-12-25)"
    xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
    xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
    xmlns="http://www.w3.org/2000/svg"
    xmlns:svg="http://www.w3.org/2000/svg">
   <defs
-     id="defs1" />
+     id="defs3" />
   <sodipodi:namedview
-     id="namedview1"
-     pagecolor="#505050"
-     bordercolor="#ffffff"
-     borderopacity="1"
-     inkscape:showpageshadow="0"
-     inkscape:pageopacity="0"
-     inkscape:pagecheckerboard="1"
+     id="namedview3"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
      inkscape:deskcolor="#d1d1d1"
-     inkscape:zoom="12.065009"
-     inkscape:cx="-8.0397782"
-     inkscape:cy="19.685024"
-     inkscape:window-width="1854"
-     inkscape:window-height="1011"
-     inkscape:window-x="66"
-     inkscape:window-y="32"
-     inkscape:window-maximized="1"
-     inkscape:current-layer="svg1" />
+     inkscape:zoom="9.6453784"
+     inkscape:cx="10.419498"
+     inkscape:cy="28.355549"
+     inkscape:window-width="1024"
+     inkscape:window-height="1022"
+     inkscape:window-x="70"
+     inkscape:window-y="30"
+     inkscape:window-maximized="0"
+     inkscape:current-layer="svg3" />
   <path
-     fill="#e0e0e0"
-     d="M8 1v2H6a5 5 0 0 0-4 8l1.414-1.414A3 3 0 0 1 6 5h2v2l4-3-4-3zm6 4-1.414 1.414A3 3 0 0 1 10 11H8V9l-4 3 4 3v-2h2a5 5 0 0 0 4-8z"
+     d="M 17.5278 9.9497 A 0.7003 0.7003 0 0 1 17.0312 9.7438 l -2.8331 -2.8331 a 0.7031 0.7031 0 0 1 0.9944 -0.9944 L 18.025 8.75 a 0.7031 0.7031 0 0 1 -0.4972 1.2003 z"
+     fill="#333333"
      id="path1"
-     style="fill:#000000;fill-opacity:1" />
+     style="fill:#ffffff;fill-opacity:1" />
+  <path
+     d="M 14.6947 12.8419 a 0.7031 0.7031 0 0 1 -0.4972 -1.2003 L 17.0312 8.8087 a 0.7031 0.7031 0 1 1 0.9938 0.9944 l -2.8331 2.8328 a 0.6997 0.6997 0 0 1 -0.4972 0.2059 z"
+     fill="#333333"
+     id="path2"
+     style="fill:#ffffff;fill-opacity:1" />
+  <path
+     d="M 15.9734 26.2031 a 8.8562 8.8562 0 1 1 0 -17.7122 0.7031 0.7031 0 0 1 0 1.4062 A 7.4428 7.4428 0 1 0 22.8719 14.5281 a 0.7031 0.7031 0 0 1 1.3016 -0.5312 8.8584 8.8584 0 0 1 -8.2 12.2063 z"
+     fill="#333333"
+     id="path3"
+     style="fill:#ffffff;fill-opacity:1" />
 </svg>

@@ -1,1 +1,1 @@
-Some icons are from [Godot](https://github.com/godotengine/godot).
+Some icons are from [SVG Repo](https://www.svgrepo.com/).
