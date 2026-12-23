@@ -34,6 +34,25 @@ drone with minimal lag, supporting modern codecs and hardware acceleration.
 - **Audio Support**: Real-time audio streaming from the drone.
 - **Telemetry & Stats**: Monitor bitrate and link quality in real-time.
 
+## Supported Wi-Fi Adapters
+
+Aviateur uses [devourer](https://github.com/OpenIPC/devourer) as its userspace USB Wi-Fi driver (no kernel module required). Supported Realtek USB chipsets include:
+
+| Chipset | Standard | Example Adapters |
+| --- | --- | --- |
+| **RTL8812AU / RTL8811AU** | 802.11ac | ASUS USB-AC56 (`0b05:17d2`), generic `0bda:8812` / `0bda:881a` |
+| **RTL8814AU** | 802.11ac | COMFAST CF-938AC / CF-960AC (`0bda:8813`) |
+| **RTL8821AU** | 802.11ac | TP-Link Archer T2U Plus (`2357:0120`), generic `0bda:8821` |
+| **RTL8822BU / RTL8812BU** | 802.11ac | TP-Link Archer T3U (`2357:012d`) |
+| **RTL8821CU / RTL8811CU** | 802.11ac | COMFAST CF-811AC (`0bda:c811`) |
+| **RTL8822CU / RTL8812CU** | 802.11ac | LB-LINK WDN1300H (`0bda:c812`), generic `0bda:c82c` |
+| **RTL8822EU / RTL8812EU** | 802.11ac | LB-LINK BL-M8812EU2 (`0bda:a81a`) |
+| **RTL8733BU / RTL8731BU** | 802.11n | LB-LINK BL-M8733BU2-L (`0bda:b733`), generic `0bda:f72b` |
+| **RTL8852BU / RTL8832BU** | 802.11ax (Wi-Fi 6) | TP-Link Archer TX20U Nano (`35bc:0108`) |
+| **RTL8852CU / RTL8832CU** | 802.11ax (Wi-Fi 6E) | TP-Link Archer TX50UH (`35bc:0101`) |
+
+> **Note**: Common OEM-branded VID/PIDs are included in `80-aviateur.rules` for Linux non-root access. See the [devourer hardware table](3rd/devourer/README.md#supported-hardware) for full chipset details and notes.
+
 ## Quick Start
 
 ### Windows
@@ -58,7 +77,7 @@ drone with minimal lag, supporting modern codecs and hardware acceleration.
 2. Launch AppImage.
    > **Note**: If rules are not set, you must run the application with `root` privileges.
 
-### macOS (AppleSilicon)
+### macOS (Apple Silicon, macOS 15.0 or higher)
 
 1. Mount DMG and move `aviateur.app` to `Applications`.
 2. Remove the macOS quarantine attribute (required because the app is not notarized):
