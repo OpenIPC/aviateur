@@ -41,11 +41,7 @@
 
 #define CONFIG_APFPV "apfpv"
 #define APFPV_PORT "port"
-#define APFPV_CODEC "codec"
 #define APFPV_DRONE_ADDRESS "drone_address"
-
-/// APFPV codec choices. "Auto" detects the codec from the stream.
-constexpr std::array APFPV_CODECS{"Auto", "H264", "H265"};
 
 #define CONFIG_SETTINGS "settings"
 #define CONFIG_SETTINGS_LANG "language"
@@ -295,7 +291,6 @@ public:
             ini[CONFIG_WIFI][WIFI_FORWARD_PORT] = "5600";
 
             ini[CONFIG_APFPV][APFPV_PORT] = std::to_string(APFPV_DEFAULT_PORT);
-            ini[CONFIG_APFPV][APFPV_CODEC] = "Auto";
             ini[CONFIG_APFPV][APFPV_DRONE_ADDRESS] = "192.168.0.1";
 
             ini[CONFIG_SETTINGS][CONFIG_SETTINGS_LANG] = "en";
@@ -404,9 +399,9 @@ public:
         return true;
     }
 
-    /// Receive APFPV video on UDP `port` and relay it to the player. `codec` "Auto" detects it from the stream.
+    /// Receive APFPV video on UDP `port` and relay it to the player.
     /// `drone_address` locates the Wi-Fi interface for the link score bar.
-    static bool StartApfpv(int port, const std::string &codec, const std::string &drone_address) {
+    static bool StartApfpv(int port, const std::string &drone_address) {
         Instance().forward_port_.reset();
         Instance().playerVideoPort = GetFreePort(DEFAULT_PORT);
         Instance().playerAudioPort = GetFreePort(Instance().playerVideoPort + 2);
@@ -433,13 +428,8 @@ public:
             Instance().PutLog(is_error ? LogLevel::Error : LogLevel::Info, "{}", message);
         };
 
-        std::optional<std::string> codec_override;
-        if (codec != "Auto") {
-            codec_override = codec;
-        }
-
         auto link = std::make_shared<ApfpvLink>(std::move(callbacks));
-        if (!link->start(port, Instance().playerVideoPort, Instance().playerAudioPort, codec_override, drone_address)) {
+        if (!link->start(port, Instance().playerVideoPort, Instance().playerAudioPort, drone_address)) {
             return false;
         }
         Instance().apfpv_link_ = link;

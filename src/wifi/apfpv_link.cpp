@@ -41,11 +41,7 @@ void ApfpvLink::log(bool is_error, const std::string &message) const {
     }
 }
 
-bool ApfpvLink::start(int port,
-                      int player_video_port,
-                      int player_audio_port,
-                      const std::optional<std::string> &codec,
-                      const std::string &drone_address) {
+bool ApfpvLink::start(int port, int player_video_port, int player_audio_port, const std::string &drone_address) {
     if (thread_) {
         log(true, "APFPV link already started");
         return false;
@@ -53,7 +49,6 @@ bool ApfpvLink::start(int port,
 
     player_video_port_ = player_video_port;
     player_audio_port_ = player_audio_port;
-    codec_override_ = codec;
     {
         std::lock_guard lock(drone_address_mutex_);
         configured_drone_address_ = drone_address;
@@ -243,10 +238,7 @@ void ApfpvLink::run() {
                     }
 
                     if (!stream_announced) {
-                        auto codec = codec_override_;
-                        if (!codec) {
-                            codec = detector.feed(buffer.data(), static_cast<size_t>(size));
-                        }
+                        const auto codec = detector.feed(buffer.data(), static_cast<size_t>(size));
                         if (codec) {
                             stream_announced = true;
                             video_stream = std::make_pair(*codec, static_cast<int>(info->payload_type));

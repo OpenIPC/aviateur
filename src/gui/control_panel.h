@@ -34,7 +34,6 @@ public:
     std::shared_ptr<vecgui::Button> apfpv_play_button_;
     std::shared_ptr<vecgui::GridContainer> apfpv_grid_;
     std::shared_ptr<vecgui::LineEdit> apfpv_port_edit_;
-    std::shared_ptr<vecgui::OptionButton> apfpv_codec_button_;
     std::shared_ptr<vecgui::LineEdit> apfpv_drone_address_edit_;
     /// Fires once after start to warn when no packets arrived.
     std::shared_ptr<vecgui::Timer> apfpv_no_packet_timer_;

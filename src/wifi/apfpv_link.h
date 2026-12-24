@@ -33,13 +33,8 @@ public:
     ~ApfpvLink();
 
     /// Bind `port`, join the APFPV multicast group, and forward video/audio to loopback ports.
-    /// `codec` set to "H264" or "H265" skips detection.
     /// `drone_address` locates the Wi-Fi interface for signal data until the relay learns the real address.
-    bool start(int port,
-               int player_video_port,
-               int player_audio_port = 0,
-               const std::optional<std::string> &codec = std::nullopt,
-               const std::string &drone_address = {});
+    bool start(int port, int player_video_port, int player_audio_port = 0, const std::string &drone_address = {});
 
     void stop();
 
@@ -84,7 +79,6 @@ private:
     wfb_socket_t tx_socket_ = WFB_INVALID_SOCKET;
     int player_video_port_ = 0;
     int player_audio_port_ = 0;
-    std::optional<std::string> codec_override_;
 
     std::unique_ptr<std::thread> thread_;
     std::atomic<bool> should_stop_{false};

@@ -505,38 +505,6 @@ void ControlPanel::on_ready() {
         apfpv_port_edit_ = add_text_field("port", apfpv_ini[APFPV_PORT]);
         apfpv_port_edit_->set_numbers_only(true);
 
-        {
-            auto hbox_container = std::make_shared<vecgui::HBoxContainer>();
-            hbox_container->set_custom_minimum_size({0, button_height});
-            hbox_container->set_separation(8);
-            hbox_container->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
-            apfpv_grid_->add_child(hbox_container);
-
-            auto label = std::make_shared<vecgui::Label>();
-            label->set_text(get_context()->translation_server->get_translation("codec"));
-            hbox_container->add_child(label);
-
-            apfpv_codec_button_ = std::make_shared<vecgui::OptionButton>();
-            apfpv_codec_button_->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
-            hbox_container->add_child(apfpv_codec_button_);
-
-            auto menu = apfpv_codec_button_->get_popup_menu().lock();
-            uint32_t selected = 0;
-            for (auto codec : APFPV_CODECS) {
-                menu->create_item(codec);
-                if (apfpv_ini[APFPV_CODEC] == codec) {
-                    selected = menu->get_item_count() - 1;
-                }
-            }
-            apfpv_codec_button_->select_item(selected);
-
-            auto callback = [this](uint32_t) {
-                GuiInterface::Instance().ini_[CONFIG_APFPV][APFPV_CODEC] =
-                    apfpv_codec_button_->get_selected_item_text();
-            };
-            apfpv_codec_button_->on_item_selected.connect(callback);
-        }
-
         apfpv_drone_address_edit_ = add_text_field("drone address", apfpv_ini[APFPV_DRONE_ADDRESS]);
 
         apfpv_no_packet_timer_ = std::make_shared<vecgui::Timer>();
@@ -572,7 +540,7 @@ void ControlPanel::on_ready() {
                     if (ec != std::errc() || end != port_text.data() + port_text.size() || port < 1 || port > 65535) {
                         GuiInterface::Instance().ShowTip("Invalid port", true);
                         start = false;
-                    } else if (!GuiInterface::StartApfpv(port, ini[APFPV_CODEC], ini[APFPV_DRONE_ADDRESS])) {
+                    } else if (!GuiInterface::StartApfpv(port, ini[APFPV_DRONE_ADDRESS])) {
                         GuiInterface::Instance().ShowTip("Failed to bind UDP port " + ini[APFPV_PORT], true);
                         start = false;
                     } else {
