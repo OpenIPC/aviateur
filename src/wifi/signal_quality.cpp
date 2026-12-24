@@ -83,24 +83,29 @@ SignalQualityCalculator::SignalQuality SignalQualityCalculator::calculate_signal
     ret.recovered_last_second = p_recovered;
     ret.total_last_second = p_total;
 
-    ret.rssi[0] = round(avg_rssi.first);
-    ret.rssi[1] = round(avg_rssi.second);
-    ret.snr[0] = round(avg_snr.first);
-    ret.snr[1] = round(avg_snr.second);
+    // Convert devourer raw phy-status values to physical units (see devourer/src/RxQuality.h):
+    //   rssi_dbm = rssi_raw - 110
+    //   snr_db   = snr_raw / 2
+    const double rssi_dbm[2] = {avg_rssi.first - 110.0, avg_rssi.second - 110.0};
+    const double snr_db[2] = {avg_snr.first / 2.0, avg_snr.second / 2.0};
+
+    ret.rssi[0] = round(rssi_dbm[0]);
+    ret.rssi[1] = round(rssi_dbm[1]);
+    ret.snr[0] = round(snr_db[0]);
+    ret.snr[1] = round(snr_db[1]);
     ret.idr_code = idr_code_;
 
-    // RSSI falls in range [0, 126], and we map it from range [0, 126] to [1000, 2000].
-    float rssi0 = map_range(avg_rssi.first, 50.f, 110.f, 1000.f, 2000.f);
-    float rssi1 = map_range(avg_rssi.second, 50.f, 110.f, 1000.f, 2000.f);
+    // Map RSSI [-85, -35] dBm and SNR [10, 25] dB to [1000, 2000].
+    const double rssi0 = map_range(rssi_dbm[0], -85.0, -35.0, 1000.0, 2000.0);
+    const double rssi1 = map_range(rssi_dbm[1], -85.0, -35.0, 1000.0, 2000.0);
 
-    // SNR falls in range [0, 60], and we map it from range [0, 60] to [1000, 2000].
-    float snr0 = map_range(avg_snr.first, 20.f, 50.f, 1000.f, 2000.f);
-    float snr1 = map_range(avg_snr.second, 20.f, 50.f, 1000.f, 2000.f);
+    const double snr0 = map_range(snr_db[0], 10.0, 25.0, 1000.0, 2000.0);
+    const double snr1 = map_range(snr_db[1], 10.0, 25.0, 1000.0, 2000.0);
 
     // Link Score = (weight1 * RSSI) + (weight2 * SNR)
     // See https://github.com/OpenIPC/adaptive-link
-    ret.link_score[0] = round(0.5f * rssi0 + 0.5f * snr0);
-    ret.link_score[1] = round(0.5f * rssi1 + 0.5f * snr1);
+    ret.link_score[0] = round(0.5 * rssi0 + 0.5 * snr0);
+    ret.link_score[1] = round(0.5 * rssi1 + 0.5 * snr1);
 
     return ret;
 }
