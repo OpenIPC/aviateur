@@ -328,6 +328,11 @@ bool WfbngLink::start(const DeviceId &deviceId, uint8_t channel, int channelWidt
     GuiInterface::Instance().rtpPktCount_ = 0;
     GuiInterface::Instance().UpdateCount();
 
+    link_score_[0].store(1000, std::memory_order_relaxed);
+    link_score_[1].store(1000, std::memory_order_relaxed);
+    has_second_antenna_.store(false, std::memory_order_relaxed);
+    last_video_frame_time_ns_.store(0, std::memory_order_relaxed);
+
     key_path = kPath;
 
     if (usb_thread) {
@@ -790,8 +795,15 @@ void WfbngLink::handle_80211_frame(const Packet &packet) {
         video_aggregator->clear_stats();
 
         const auto quality = signal_quality_calculator->calculate_signal_quality();
-        link_score_[0] = quality.link_score[0];
-        link_score_[1] = quality.link_score[1];
+        link_score_[0].store(quality.link_score[0], std::memory_order_relaxed);
+        link_score_[1].store(quality.link_score[1], std::memory_order_relaxed);
+        if (packet.RxAtrib.rssi[1] > 0) {
+            has_second_antenna_.store(true, std::memory_order_relaxed);
+        }
+        const auto now_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                std::chrono::steady_clock::now().time_since_epoch())
+                                .count();
+        last_video_frame_time_ns_.store(now_ns, std::memory_order_relaxed);
         packets_lost_ = quality.lost_last_second;
     }
     // MAVLink frame
@@ -805,7 +817,19 @@ void WfbngLink::handle_80211_frame(const Packet &packet) {
 }
 
 std::vector<int> WfbngLink::get_link_score() const {
-    return {link_score_.begin(), link_score_.end()};
+    const auto now_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                            std::chrono::steady_clock::now().time_since_epoch())
+                            .count();
+    const auto last_ns = last_video_frame_time_ns_.load(std::memory_order_relaxed);
+    const bool stale = (last_ns == 0) || (now_ns - last_ns > 1'000'000'000LL);
+
+    const int score0 = stale ? 1000 : link_score_[0].load(std::memory_order_relaxed);
+    if (!has_second_antenna_.load(std::memory_order_relaxed)) {
+        return {score0};
+    }
+
+    const int score1 = stale ? 1000 : link_score_[1].load(std::memory_order_relaxed);
+    return {score0, score1};
 }
 
 int WfbngLink::get_packet_loss() const {

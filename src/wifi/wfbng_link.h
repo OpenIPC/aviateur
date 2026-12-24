@@ -115,8 +115,10 @@ protected:
     std::unique_ptr<AggregatorX> udp_aggregator;
 
     std::shared_ptr<SignalQualityCalculator> signal_quality_calculator;
-    std::array<int, ANTENNA_COUNT> link_score_ = {}; // Percentage
-    int packets_lost_ = 0;                           // Number over the last second
+    std::array<std::atomic<int>, ANTENNA_COUNT> link_score_{1000, 1000}; // [1000, 2000]
+    std::atomic<bool> has_second_antenna_{false};
+    std::atomic<int64_t> last_video_frame_time_ns_{0};
+    int packets_lost_ = 0; // Number over the last second
 
     // --------------- Adaptive link
     std::unique_ptr<std::thread> usb_event_thread;

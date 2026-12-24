@@ -226,6 +226,12 @@ void PlayerRect::on_ready() {
         if (link) {
             auto link_score = link->get_link_score();
 
+            if (!link_score_bars_.empty()) {
+                link_score_bars_[0]->set_fill_mode(link_score.size() == 1
+                                                       ? vecgui::ProgressBar::FillMode::CenterToSide
+                                                       : vecgui::ProgressBar::FillMode::RightToLeft);
+            }
+
             for (size_t j = 0; j != link_score_bars_.size(); ++j) {
                 link_score_bars_[j]->set_visibility(j < link_score.size());
                 if (j < link_score.size()) {
