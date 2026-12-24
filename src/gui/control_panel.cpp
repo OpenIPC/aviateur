@@ -480,7 +480,7 @@ void ControlPanel::on_ready() {
         apfpv_grid_ = std::make_shared<vecgui::GridContainer>();
         apfpv_grid_->set_column_limit(2);
         apfpv_grid_->set_separation(8);
-        apfpv_grid_->set_container_sizing_v(vecgui::ContainerSizingFlag::ShrinkStart);
+        apfpv_grid_->set_container_sizing_v(vecgui::ContainerSizingFlag::NoExpand);
         top_vbox->add_child(apfpv_grid_);
 
         auto add_text_field = [this, button_height](const std::string &tag, const std::string &value) {
@@ -506,6 +506,46 @@ void ControlPanel::on_ready() {
         apfpv_port_edit_->set_numbers_only(true);
 
         apfpv_drone_address_edit_ = add_text_field("drone address", apfpv_ini[APFPV_DRONE_ADDRESS]);
+
+        {
+            auto webui_button = std::make_shared<vecgui::Button>();
+            webui_button->set_text(get_context()->translation_server->get_translation("open webui"));
+            webui_button->set_custom_minimum_size({0, button_height});
+            webui_button->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
+            webui_button->set_container_sizing_v(vecgui::ContainerSizingFlag::NoExpand);
+
+            auto callback = [this] {
+                std::string address;
+                if (auto link = GuiInterface::Instance().apfpv_link_) {
+                    address = link->get_drone_address();
+                }
+                if (address.empty()) {
+                    address = apfpv_drone_address_edit_->get_text();
+                }
+
+                // Trim whitespace around the address.
+                const auto first = address.find_first_not_of(" \t\r\n");
+                if (first == std::string::npos) {
+                    GuiInterface::Instance().ShowTip("Invalid drone address", true);
+                    return;
+                }
+                const auto last = address.find_last_not_of(" \t\r\n");
+                address = address.substr(first, last - first + 1);
+
+                // Reject characters that would break or escape the shell command used by open_url().
+                if (address.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-:[]/") !=
+                    std::string::npos) {
+                    GuiInterface::Instance().ShowTip("Invalid drone address", true);
+                    return;
+                }
+
+                const std::string url =
+                    (address.starts_with("http://") || address.starts_with("https://")) ? address : "http://" + address;
+                open_url(url);
+            };
+            webui_button->on_triggered.connect(callback);
+            top_vbox->add_child(webui_button);
+        }
 
         apfpv_no_packet_timer_ = std::make_shared<vecgui::Timer>();
         add_child(apfpv_no_packet_timer_);
