@@ -16,13 +16,14 @@ class SignalBar : public vecgui::ProgressBar {
         auto default_theme = get_context()->default_resource->get_default_theme();
         theme_progress = default_theme->progress_bar.fill;
 
-        if (value < 0.25 * max_value) {
+        const double range = max_value - min_value;
+        const double ratio = range > 0.0 ? (value - min_value) / range : 0.0;
+
+        if (ratio < 0.25) {
             theme_progress->bg_color = RED;
-        }
-        if (value >= 0.25 * max_value && value < 0.5 * max_value) {
+        } else if (ratio < 0.5) {
             theme_progress->bg_color = YELLOW;
-        }
-        if (value >= 0.5 * max_value) {
+        } else {
             theme_progress->bg_color = GREEN;
         }
     }
