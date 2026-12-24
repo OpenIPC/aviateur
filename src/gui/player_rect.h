@@ -40,6 +40,9 @@ public:
     std::shared_ptr<vecgui::MarginContainer> hud_margin_container_;
     std::shared_ptr<vecgui::VBoxContainer> hud_container_;
 
+    std::shared_ptr<vecgui::MarginContainer> record_indicator_;
+    std::shared_ptr<vecgui::MarginContainer> record_badge_card_;
+    std::shared_ptr<vecgui::Panel> record_dot_;
     std::shared_ptr<vecgui::Label> record_status_label_;
 
     std::shared_ptr<vecgui::Label> bitrate_label_;

@@ -264,11 +264,37 @@ void PlayerRect::on_ready() {
     rx_status_update_timer->on_timeout.connect(callback);
     rx_status_update_timer->start_timer(0.1);
 
-    record_status_label_ = std::make_shared<vecgui::Label>();
-    label_container_->add_child(record_status_label_);
-    record_status_label_->set_container_sizing_h(vecgui::ContainerSizingFlag::ShrinkEnd);
-    record_status_label_->set_text("");
-    record_status_label_->set_font_size(HUD_LABEL_FONT_SIZE);
+    record_indicator_ = std::make_shared<vecgui::MarginContainer>();
+    record_indicator_->set_anchor_flag(vecgui::AnchorFlag::TopRight);
+    record_indicator_->set_margin({0, 16, 16, 0});
+    record_indicator_->set_mouse_filter(vecgui::MouseFilter::Ignore);
+    record_indicator_->set_visibility(false);
+    add_child(record_indicator_);
+
+    {
+        record_badge_card_ = std::make_shared<vecgui::MarginContainer>();
+        record_badge_card_->set_margin({12, 6, 14, 6});
+        record_badge_card_->set_mouse_filter(vecgui::MouseFilter::Ignore);
+        record_indicator_->add_child(record_badge_card_);
+
+        auto hbox = std::make_shared<vecgui::HBoxContainer>();
+        hbox->set_separation(8);
+        hbox->set_mouse_filter(vecgui::MouseFilter::Ignore);
+        record_badge_card_->add_child(hbox);
+
+        record_dot_ = std::make_shared<vecgui::Panel>();
+        record_dot_->set_custom_minimum_size({10, 10});
+        record_dot_->set_container_sizing_v(vecgui::ContainerSizingFlag::ShrinkCenter);
+        record_dot_->set_mouse_filter(vecgui::MouseFilter::Ignore);
+        hbox->add_child(record_dot_);
+
+        record_status_label_ = std::make_shared<vecgui::Label>();
+        record_status_label_->set_text("00:00");
+        record_status_label_->set_font_size(16);
+        record_status_label_->set_container_sizing_v(vecgui::ContainerSizingFlag::ShrinkCenter);
+        record_status_label_->set_mouse_filter(vecgui::MouseFilter::Ignore);
+        hbox->add_child(record_status_label_);
+    }
 
     auto capture_button = std::make_shared<vecgui::Button>();
     capture_button->set_custom_minimum_size({0, button_height});
@@ -312,9 +338,10 @@ void PlayerRect::on_ready() {
 
                 record_start_time = std::chrono::steady_clock::now();
 
-                record_status_label_->set_text(context->translation_server->get_translation("recording") + ": 00:00");
+                record_status_label_->set_text("00:00");
+                record_indicator_->set_visibility(true);
             } else {
-                record_status_label_->set_text("");
+                record_indicator_->set_visibility(false);
                 show_red_tip(context->translation_server->get_translation("record fail"));
             }
         } else {
@@ -323,7 +350,7 @@ void PlayerRect::on_ready() {
             auto output_file = player_->stop_mp4_recording();
 
             record_button_raw->set_text(context->translation_server->get_translation("record mp4") + " (F10)");
-            record_status_label_->set_text("");
+            record_indicator_->set_visibility(false);
 
             if (output_file.empty()) {
                 show_red_tip(context->translation_server->get_translation("save record fail"));
@@ -487,19 +514,38 @@ void PlayerRect::on_update(double dt) {
     if (is_recording) {
         std::chrono::duration<double> duration = std::chrono::steady_clock::now() - record_start_time;
 
-        int total_seconds = duration.count();
+        int total_seconds = static_cast<int>(duration.count());
         int hours = total_seconds / 3600;
         int minutes = (total_seconds % 3600) / 60;
         int seconds = total_seconds % 60;
 
-        std::string text = context->translation_server->get_translation("recording") + ": ";
+        std::string text;
         if (hours > 0) {
-            text += std::format("{}:{:02}:{:02}", hours, minutes, seconds);
+            text = std::format("{}:{:02}:{:02}", hours, minutes, seconds);
         } else {
-            text += std::format("{:02}:{:02}", minutes, seconds);
+            text = std::format("{:02}:{:02}", minutes, seconds);
         }
 
         record_status_label_->set_text(text);
+
+        // Translucent pill background matching theme, with a gently pulsing red dot.
+        if (record_badge_card_) {
+            vecgui::StyleBox box;
+            box.bg_color = GuiInterface::Instance().dark_mode_ ? vecgui::ColorU(27, 27, 27, 175)
+                                                               : vecgui::ColorU(228, 228, 228, 175);
+            box.border_width = 0.0f;
+            box.corner_radius = 16.0f;
+            record_badge_card_->theme_override_bg = box;
+        }
+        if (record_dot_) {
+            const double pulse = 0.5 + 0.5 * std::cos(duration.count() * 4.0);
+            const uint8_t alpha = static_cast<uint8_t>(90 + pulse * 165);
+            vecgui::StyleBox dot_box;
+            dot_box.bg_color = vecgui::ColorU(255, 69, 58, alpha);
+            dot_box.border_width = 0.0f;
+            dot_box.corner_radius = 5.0f;
+            record_dot_->theme_override_bg_ = dot_box;
+        }
     }
 
     {
