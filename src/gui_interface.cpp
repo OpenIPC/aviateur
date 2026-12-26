@@ -70,6 +70,7 @@ void GuiInterface::init() {
         use_vulkan_ = ini_[CONFIG_SETTINGS][CONFIG_SETTINGS_RENDER_BACKEND] == "vulkan";
         dark_mode_ = ini_[CONFIG_SETTINGS][CONFIG_SETTINGS_DARK_MODE] == "true";
         auto_check_update_ = ini_[CONFIG_SETTINGS][CONFIG_SETTINGS_AUTO_CHECK_UPDATE] != "false";
+        auto_record_ = ini_[CONFIG_SETTINGS][CONFIG_SETTINGS_AUTO_RECORD] == "true";
         link_id_ = std::stoul(ini_[CONFIG_WIFI][WIFI_LINK_ID]);
     }
 }
@@ -178,6 +179,7 @@ bool GuiInterface::ReadConfig(mINI::INIStructure &ini) {
 #endif
         ini[CONFIG_SETTINGS][CONFIG_SETTINGS_DARK_MODE] = "true";
         ini[CONFIG_SETTINGS][CONFIG_SETTINGS_AUTO_CHECK_UPDATE] = "true";
+        ini[CONFIG_SETTINGS][CONFIG_SETTINGS_AUTO_RECORD] = "false";
     }
 
     if (read_success) {
@@ -201,6 +203,7 @@ bool GuiInterface::SaveConfig() {
     Instance().ini_[CONFIG_SETTINGS][CONFIG_SETTINGS_DARK_MODE] = Instance().dark_mode_ ? "true" : "false";
     Instance().ini_[CONFIG_SETTINGS][CONFIG_SETTINGS_AUTO_CHECK_UPDATE] =
         Instance().auto_check_update_ ? "true" : "false";
+    Instance().ini_[CONFIG_SETTINGS][CONFIG_SETTINGS_AUTO_RECORD] = Instance().auto_record_ ? "true" : "false";
 
     auto dir = GetAppDataDir();
 

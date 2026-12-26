@@ -45,6 +45,7 @@
 #define CONFIG_SETTINGS_DARK_MODE "dark_mode"
 #define CONFIG_SETTINGS_RENDER_BACKEND "render_backend"
 #define CONFIG_SETTINGS_AUTO_CHECK_UPDATE "auto_check_update"
+#define CONFIG_SETTINGS_AUTO_RECORD "auto_record"
 
 #define DEFAULT_PORT 52356
 
@@ -226,6 +227,7 @@ public:
 
     bool dark_mode_ = false;
     bool auto_check_update_ = true;
+    bool auto_record_ = false;
 
     bool config_file_exists = true;
 

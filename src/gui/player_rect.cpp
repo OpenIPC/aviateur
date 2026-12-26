@@ -405,6 +405,26 @@ void PlayerRect::on_ready() {
         mute_button->on_toggled.connect(callback);
     }
 
+    {
+        auto auto_record_button = std::make_shared<vecgui::CheckButton>();
+        auto_record_button->set_custom_minimum_size({0, button_height});
+        auto_record_button->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
+        auto_record_button->set_text(context->translation_server->get_translation("auto record"));
+        auto_record_button->set_tooltip_text(context->translation_server->get_translation("auto record tip"));
+        auto_record_button->set_toggled_no_signal(GuiInterface::Instance().auto_record_);
+        video_tab_grid->add_child(auto_record_button);
+
+        auto callback = [this](bool toggled) {
+            GuiInterface::Instance().auto_record_ = toggled;
+            if (toggled && playing_ && player_ && player_->video_width() > 0 && player_->video_height() > 0) {
+                auto_record_started_for_stream_ = true;
+            } else if (!toggled) {
+                auto_record_started_for_stream_ = false;
+            }
+        };
+        auto_record_button->on_toggled.connect(callback);
+    }
+
     auto onBitrateUpdate = [this](uint64_t bitrate) {
         auto context = this->get_context();
         std::string text = context->translation_server->get_translation("bitrate") + ": ";
@@ -506,6 +526,25 @@ void PlayerRect::on_update(double dt) {
                 texture = render_image_;
             }
         }
+
+        if (playing_ && GuiInterface::Instance().auto_record_ && !is_recording && !auto_record_started_for_stream_ &&
+            player_->video_width() > 0 && player_->video_height() > 0 && player_->can_record()) {
+            const auto now = std::chrono::steady_clock::now();
+            if (auto_record_ready_since_ == std::chrono::time_point<std::chrono::steady_clock>{}) {
+                auto_record_ready_since_ = now;
+            }
+            const bool waited_long_enough = (now - auto_record_ready_since_) >= std::chrono::milliseconds(1500);
+            if ((player_->has_video_extradata() || waited_long_enough) && now >= next_auto_record_retry_time_) {
+                record_button_->trigger();
+                if (is_recording) {
+                    auto_record_started_for_stream_ = true;
+                } else {
+                    next_auto_record_retry_time_ = now + std::chrono::seconds(1);
+                }
+            }
+        } else if (!playing_ || !player_->can_record()) {
+            auto_record_ready_since_ = {};
+        }
     }
 
     render_fps_label_->set_text(context->translation_server->get_translation("render fps") + ": " +
@@ -582,6 +621,9 @@ void PlayerRect::start_playing(const std::string &url) {
 
     playing_ = true;
     active_play_url_ = url;
+    auto_record_started_for_stream_ = false;
+    auto_record_ready_since_ = {};
+    next_auto_record_retry_time_ = {};
 
     auto render_context = get_context()->render_context;
 
@@ -600,6 +642,9 @@ void PlayerRect::start_playing(const std::string &url) {
 
 void PlayerRect::stop_playing() {
     playing_ = false;
+    auto_record_started_for_stream_ = false;
+    auto_record_ready_since_ = {};
+    next_auto_record_retry_time_ = {};
 
     play_mutex_.lock();
     play_url_ = "";

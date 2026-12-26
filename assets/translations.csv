@@ -74,5 +74,7 @@ checking update,Checking for updates...,正在检查更新...,Проверка �
 up to date,Already up to date,已是最新版本,Установлена последняя версия
 update check failed,Failed to check for updates,检查更新失败,Не удалось проверить обновления
 auto check update,Auto check updates,自动检查更新,Автопроверка обновлений
+auto record,Auto record,自动录制,Автозапись
+auto record tip,"Automatically starts MP4 recording once valid video is received, and stops when the stream stops or restarts. If stopped manually during a stream, it won't restart until the next stream.","收到有效视频画面后自动开始录制 MP4，在视频流停止或重启时自动停止录制。若在当前视频流中手动停止录制，要等下次重连或新视频流开始后才会再次自动录制。","Автоматически начинает запись MP4 при получении видео и останавливает при остановке или перезапуске потока. Если остановить вручную, запись возобновится только для следующего потока."
 mute,Mute,静音,Без звука
 open webui,Open WebUI,打开 WebUI,Открыть WebUI

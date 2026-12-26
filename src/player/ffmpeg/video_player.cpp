@@ -347,6 +347,8 @@ void VideoPlayerFfmpeg::stop() {
         decoder->CloseInput();
         decoder.reset();
     }
+
+    update_video_info(0, 0, AV_PIX_FMT_NONE);
 }
 
 void VideoPlayerFfmpeg::set_muted(bool muted) {
@@ -415,6 +417,37 @@ std::string VideoPlayerFfmpeg::capture_jpeg() {
     return ok ? std::string(filePath.str()) : "";
 }
 
+bool VideoPlayerFfmpeg::can_record() const {
+    if (should_stop_playing_ || !decoder || !decoder->HasVideo()) {
+        return false;
+    }
+    if (decoder->GetWidth() <= 0 || decoder->GetHeight() <= 0) {
+        return false;
+    }
+    if (!decoder->pFormatCtx || decoder->videoStreamIndex < 0 ||
+        decoder->videoStreamIndex >= static_cast<int>(decoder->pFormatCtx->nb_streams)) {
+        return false;
+    }
+    const AVStream *stream = decoder->pFormatCtx->streams[decoder->videoStreamIndex];
+    if (!stream || !stream->codecpar || stream->time_base.num <= 0 || stream->time_base.den <= 0) {
+        return false;
+    }
+    return true;
+}
+
+bool VideoPlayerFfmpeg::has_video_extradata() const {
+    if (!decoder || !decoder->HasVideo() || !decoder->pFormatCtx || decoder->videoStreamIndex < 0 ||
+        decoder->videoStreamIndex >= static_cast<int>(decoder->pFormatCtx->nb_streams)) {
+        return false;
+    }
+    const AVStream *stream = decoder->pFormatCtx->streams[decoder->videoStreamIndex];
+    if (!stream || !stream->codecpar) {
+        return false;
+    }
+    return stream->codecpar->extradata_size > 0 ||
+           (decoder->pVideoCodecCtx && decoder->pVideoCodecCtx->extradata_size > 0);
+}
+
 bool VideoPlayerFfmpeg::start_mp4_recording() {
     if (should_stop_playing_ || !decoder || !decoder->HasVideo()) {
         return false;
@@ -454,6 +487,16 @@ bool VideoPlayerFfmpeg::start_mp4_recording() {
 
     // Add video track with codec context extradata for QuickTime compatibility.
     if (decoder->HasVideo()) {
+        const AVStream *vstream = decoder->pFormatCtx->streams[decoder->videoStreamIndex];
+        GuiInterface::Instance().PutLog(
+            LogLevel::Info,
+            "Starting MP4 recording: {}x{}, stream extradata={}, ctx extradata={}, tb={}/{}",
+            decoder->GetWidth(),
+            decoder->GetHeight(),
+            (vstream && vstream->codecpar) ? vstream->codecpar->extradata_size : -1,
+            decoder->pVideoCodecCtx ? decoder->pVideoCodecCtx->extradata_size : -1,
+            vstream ? vstream->time_base.num : -1,
+            vstream ? vstream->time_base.den : -1);
         encoder->addTrack(decoder->pFormatCtx->streams[decoder->videoStreamIndex], decoder->pVideoCodecCtx);
     }
 
