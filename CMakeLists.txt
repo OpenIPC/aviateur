@@ -7,7 +7,7 @@ if (WIN32)
 endif ()
 
 project(aviateur
-        VERSION 0.1
+        VERSION 0.4.7
         LANGUAGES C CXX)
 
 if (APPLE)
@@ -82,8 +82,9 @@ add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
         "${AVIATEUR_ASSETS_DEST}"
 )
 
-# Enable SIMD FEC
+# Enable SIMD FEC and expose single-source project version
 target_compile_definitions(${PROJECT_NAME} PRIVATE
+        AVIATEUR_VERSION_STR="${PROJECT_VERSION}"
         ZFEX_UNROLL_ADDMUL_SIMD=8
         ZFEX_USE_INTEL_SSSE3
         ZFEX_USE_ARM_NEON

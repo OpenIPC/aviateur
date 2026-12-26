@@ -2,7 +2,11 @@
 
 #include <string>
 
-inline constexpr const char* AVIATEUR_VERSION_NUM = "0.4.7";
+#ifndef AVIATEUR_VERSION_STR
+    #error "AVIATEUR_VERSION_STR must be defined by CMake from PROJECT_VERSION"
+#endif
+
+inline constexpr const char* AVIATEUR_VERSION_NUM = AVIATEUR_VERSION_STR;
 inline constexpr const char* AVIATEUR_REPO_URL = "https://github.com/OpenIPC/aviateur";
 inline constexpr const char* AVIATEUR_RELEASES_API_URL =
     "https://api.github.com/repos/OpenIPC/aviateur/releases/latest";
