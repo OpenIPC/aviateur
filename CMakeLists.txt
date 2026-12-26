@@ -62,12 +62,14 @@ endif ()
 if (APPLE)
     add_executable(${PROJECT_NAME} MACOSX_BUNDLE
             src/main.cpp
+            src/gui_interface.cpp
             src/gui_interface.h
     )
     set(AVIATEUR_ASSETS_DEST "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/assets")
 else ()
     add_executable(${PROJECT_NAME}
             src/main.cpp
+            src/gui_interface.cpp
             src/gui_interface.h
     )
     set(AVIATEUR_ASSETS_DEST "$<TARGET_FILE_DIR:${PROJECT_NAME}>/assets")
