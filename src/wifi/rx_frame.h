@@ -4,6 +4,8 @@
 #include <span>
 #include <vector>
 
+#include "wfb-ng/protocol/wifibroadcast.hpp"
+
 /// An IEEE 802.11 (Wi-Fi) packet, formally known as a MAC frame.
 class RxFrame {
 public:
@@ -43,7 +45,10 @@ public:
         return {_data.data() + 22, 2};
     }
     std::span<uint8_t> PayloadSpan() const {
-        return {_data.data() + 24, _data.size() - 28};
+        if (_data.size() < kMinFrameSize) {
+            return {};
+        }
+        return {_data.data() + sizeof(ieee80211_header), _data.size() - kMinFrameSize};
     }
     std::span<uint8_t> GetNonce() const {
         std::array<uint8_t, 8> data;
@@ -53,12 +58,12 @@ public:
     }
 
     bool IsValidWfbFrame() const {
-        if (_data.empty()) return false;
+        if (_data.size() < kMinFrameSize) return false;
         if (!IsDataFrame()) return false;
-        if (PayloadSpan().empty()) return false;
+        const auto payload = PayloadSpan();
+        if (payload.empty() || payload.size() > MAX_FORWARDER_PACKET_SIZE) return false;
         if (!HasValidAirGndId()) return false;
         if (!HasValidRadioPort()) return false;
-        // TODO: add `frame.PayloadSpan().size() > RAW_WIFI_FRAME_MAX_PAYLOAD_SIZE`
         return true;
     }
 
@@ -77,6 +82,10 @@ public:
 private:
     std::span<uint8_t> _data;
 
+    /// IEEE 802.11 Frame Check Sequence (FCS) trailer length in bytes.
+    static constexpr size_t kFcsSize = 4;
+    static constexpr size_t kMinFrameSize = sizeof(ieee80211_header) + kFcsSize;
+
     /// Frame control value for QoS data
     static constexpr std::array<uint8_t, 2> _dataHeader = {uint8_t(0x08), uint8_t(0x01)};
 
@@ -92,39 +101,3 @@ private:
         return _data.size() >= 22 && _data[15] == _data[21];
     }
 };
-
-// class WifiFrame {
-// public:
-//     WifiFrame(const std::span<uint8_t> &rawData) {
-//         // Frame Control (2 bytes)
-//         frameControl = (rawData[1] << 8) | rawData[0];
-//
-//         // Duration/ID (2 bytes)
-//         durationID = (rawData[3] << 8) | rawData[2];
-//
-//         // Receiver Address (6 bytes)
-//         receiverAddress.assign(rawData.begin() + 4, rawData.begin() + 10);
-//
-//         // Transmitter Address (6 bytes)
-//         transmitterAddress.assign(rawData.begin() + 10, rawData.begin() + 16);
-//
-//         // Destination Address (6 bytes)
-//         destinationAddress.assign(rawData.begin() + 16, rawData.begin() + 22);
-//
-//         // Source Address (6 bytes)
-//         // sourceAddress.assign(rawData.begin() + 22, rawData.begin() + 28);
-//
-//         // Sequence Control (2 bytes)
-//         sequenceControl = (rawData[22] << 8) | rawData[22];
-//     }
-//
-//     uint16_t frameControl;
-//     uint16_t durationID;
-//     std::vector<uint8_t> receiverAddress;
-//     std::vector<uint8_t> transmitterAddress;
-//     std::vector<uint8_t> destinationAddress;
-//     std::vector<uint8_t> sourceAddress;
-//     uint16_t sequenceControl;
-//     std::vector<uint8_t> frameBody;
-//     uint32_t frameCheckSequence; // FCS
-// };
