@@ -3,6 +3,8 @@
 #include <libavutil/frame.h>
 
 #include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <future>
 #include <sstream>
 

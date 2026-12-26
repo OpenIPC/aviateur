@@ -469,7 +469,8 @@ void open_explorer(const std::string &dir) {
     std::system(cmd.c_str());
 #else
     const std::string cmd = "xdg-open \"" + dir + "\"";
-    std::system(cmd.c_str());
+    const int rc = std::system(cmd.c_str());
+    (void)rc;
 #endif
 }
 
@@ -481,6 +482,7 @@ void open_url(const std::string &url) {
     std::system(cmd.c_str());
 #else
     const std::string cmd = "xdg-open \"" + url + "\"";
-    std::system(cmd.c_str());
+    const int rc = std::system(cmd.c_str());
+    (void)rc;
 #endif
 }

@@ -3,6 +3,7 @@
 #include <vecgui/resources/default_resource.h>
 
 #include <charconv>
+#include <filesystem>
 #include <optional>
 
 #include "settings_tab.h"

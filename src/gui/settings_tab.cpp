@@ -3,6 +3,8 @@
 #include <vecgui/resources/default_resource.h>
 #include <vecgui/resources/theme.h>
 
+#include <filesystem>
+
 #include "update_checker.h"
 
 void SettingsContainer::on_ready() {
