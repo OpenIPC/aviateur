@@ -38,19 +38,23 @@ void SettingsContainer::on_ready() {
 
         if (GuiInterface::Instance().locale_ == "en") {
             lang_menu_button->set_text("English");
-        }
-        if (GuiInterface::Instance().locale_ == "zh") {
+        } else if (GuiInterface::Instance().locale_ == "zh") {
             lang_menu_button->set_text("中文");
+        } else if (GuiInterface::Instance().locale_ == "ru") {
+            lang_menu_button->set_text("Русский");
         }
 
         auto menu = lang_menu_button->get_popup_menu().lock();
 
         menu->create_item("English");
         menu->create_item("中文");
+        menu->create_item("Русский");
 
         auto callback = [context](const uint32_t item_index) {
             if (item_index == 1) {
                 GuiInterface::Instance().set_locale("zh");
+            } else if (item_index == 2) {
+                GuiInterface::Instance().set_locale("ru");
             } else {
                 GuiInterface::Instance().set_locale("en");
             }

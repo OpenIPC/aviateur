@@ -1,78 +1,78 @@
-tag,en,zh
-lang,Language,语言
-fullscreen,Fullscreen,全屏
-bitrate,Bitrate,码率
-render fps,Render FPS,渲染帧率
-decoder,Decoder,解码器
-capture frame,Capture frame,截图
-player control,Player control,播放控制
-record mp4,Record MP4,录制 MP4
-stop recording,Stop Recording,停止录制
-channel,Channel,频道
-channel width,Channel width,频宽
-key,Key,密钥
-settings,Settings,设置
-video stab,Video stabilization,视频增稳
-force sw decoding,Force software decoding,强制软件解码
-start,Start,开始
-stop,Stop,停止
-open,Open,打开
-close,Close,关闭
-port,Port,端口
-on,On,开
-off,Off,关
-invalid usb msg,Invalid USB device!,无效的 USB 设备！
-wi-fi stopped msg,Wi-Fi stopped!,无线已停止！
-device,Device,设备
-capture fail,Failed to capture frame!,截图失败！
-frame saved,Frame saved to: ,截图保存至：
-record fail,Recording failed!,录制失败！
-save record fail,Failed to save the record file!,保存录制文件失败！
-video saved,Video saved to: ,视频保存至：
-video stab warning,Video stabilization is experimental!,视频增稳是实验性功能！
-capture folder,Capture folder,录制文件夹
-config folder,Config folder,配置文件夹
-crash dump folder,Crash dump folder,崩溃数据文件夹
-invalid input data,Invalid input data!,无效的输入数据！
-signal lost,Signal lost!,信号丢失！
-low light enhancement,Low light enhancement,低光增强
-alink,Adaptive link,自适应链路
-tx power,TX power,发射功率
-use gstreamer,Use GStreamer,使用GStreamer
-use vulkan,Use Vulkan,使用Vulkan
-codec,Codec,编码
-dark mode,Dark mode,黑暗模式
-default,Default,默认
-packet loss,Packet loss,丢包
-jitter,Jitter,抖动
-apfpv,APFPV,APFPV
-drone address,Drone address,无人机地址
-apfpv no packets,"No video on this UDP port. Check that the drone is connected and the firewall allows inbound UDP.","此 UDP 端口没有收到视频。请检查无人机连接以及防火墙是否允许 UDP 入站。"
-restart app to take effect,Restart app to take effect,重启应用生效
-codec backend,Codec backend,编解码后端
-render backend,Render backend,渲染后端
-forward rtp,Forward RTP,转发 RTP
-target port,Target port,目标端口
-exit,Exit,退出
-no signal,No signal,无信号
-signal restored,Signal restored,信号恢复
-invalid device,Invalid device,无效设备
-alink tip,"Automatically balances image clarity and real-time smoothness based on wireless signal strength.","根据无线信号强弱，自动平衡画面清晰度与实时流畅度。"
+tag,en,zh,ru
+lang,Language,语言,Язык
+fullscreen,Fullscreen,全屏,Полный экран
+bitrate,Bitrate,码率,Битрейт
+render fps,Render FPS,渲染帧率,FPS рендера
+decoder,Decoder,解码器,Декодер
+capture frame,Capture frame,截图,Снимок кадра
+player control,Player control,播放控制,Управление плеером
+record mp4,Record MP4,录制 MP4,Запись MP4
+stop recording,Stop Recording,停止录制,Остановить запись
+channel,Channel,频道,Канал
+channel width,Channel width,频宽,Ширина канала
+key,Key,密钥,Ключ
+settings,Settings,设置,Настройки
+video stab,Video stabilization,视频增稳,Стабилизация видео
+force sw decoding,Software decoding,软件解码,Декодирование CPU
+start,Start,开始,Старт
+stop,Stop,停止,Стоп
+open,Open,打开,Открыть
+close,Close,关闭,Закрыть
+port,Port,端口,Порт
+on,On,开,Вкл
+off,Off,关,Выкл
+invalid usb msg,Invalid USB device!,无效的 USB 设备！,Недопустимое USB-устройство!
+wi-fi stopped msg,Wi-Fi stopped!,无线已停止！,Wi-Fi остановлен!
+device,Device,设备,Устройство
+capture fail,Failed to capture frame!,截图失败！,Не удалось сделать снимок кадра!
+frame saved,Frame saved to: ,截图保存至：,"Кадр сохранён в: "
+record fail,Recording failed!,录制失败！,Ошибка записи!
+save record fail,Failed to save the record file!,保存录制文件失败！,Не удалось сохранить файл записи!
+video saved,Video saved to: ,视频保存至：,"Видео сохранено в: "
+video stab warning,Video stabilization is experimental!,视频增稳是实验性功能！,Стабилизация видео — экспериментальная функция!
+capture folder,Capture folder,录制文件夹,Папка записей
+config folder,Config folder,配置文件夹,Папка конфигурации
+crash dump folder,Crash dump folder,崩溃数据文件夹,Папка дампов сбоев
+invalid input data,Invalid input data!,无效的输入数据！,Неверные входные данные!
+signal lost,Signal lost!,信号丢失！,Сигнал потерян!
+low light enhancement,Low light enhancement,低光增强,Улучшение при слабом освещении
+alink,Adaptive link,自适应链路,Адаптивный линк
+tx power,TX power,发射功率,Мощность передачи
+use gstreamer,Use GStreamer,使用GStreamer,Использовать GStreamer
+use vulkan,Use Vulkan,使用Vulkan,Использовать Vulkan
+codec,Codec,编码,Кодек
+dark mode,Dark mode,黑暗模式,Тёмная тема
+default,Default,默认,По умолчанию
+packet loss,Packet loss,丢包,Потеря пакетов
+jitter,Jitter,抖动,Джиттер
+apfpv,APFPV,APFPV,APFPV
+drone address,Drone address,无人机地址,Адрес дрона
+apfpv no packets,"No video on this UDP port. Check that the drone is connected and the firewall allows inbound UDP.","此 UDP 端口没有收到视频。请检查无人机连接以及防火墙是否允许 UDP 入站。","На этом UDP-порту нет видео. Проверьте подключение дрона и разрешение входящего UDP в брандмауэре."
+restart app to take effect,Restart app to take effect,重启应用生效,Перезапустите приложение для применения
+codec backend,Codec backend,编解码后端,Бэкенд кодека
+render backend,Render backend,渲染后端,Бэкенд рендера
+forward rtp,Forward RTP,转发 RTP,Перенаправлять RTP
+target port,Target port,目标端口,Целевой порт
+exit,Exit,退出,Выход
+no signal,No signal,无信号,Нет сигнала
+signal restored,Signal restored,信号恢复,Сигнал восстановлен
+invalid device,Invalid device,无效设备,Недопустимое устройство
+alink tip,"Automatically balances image clarity and real-time smoothness based on wireless signal strength.","根据无线信号强弱，自动平衡画面清晰度与实时流畅度。","Автоматически балансирует чёткость изображения и плавность видео в зависимости от силы сигнала."
 forward tip,"Forward the RTP video stream to the target port only,
-without decoding.","仅转发RTP视频流到目标端口，不进行解码。"
-version,"Version: ","版本："
-channel,Channel,频道
-video,Video,视频
-link id,Link ID,链路 ID
-hw decoding failed,Hardware decoding failed. Using software decoding,硬件解码失败，改用软件解码
-recording segment saved,Recording segment saved,录制分段已保存
-reset,Reset,重置
-new version available,"New version available: ","发现新版本："
-view release,View release,前往下载
-check update,Check update,检查更新
-checking update,Checking for updates...,正在检查更新...
-up to date,Already up to date,已是最新版本
-update check failed,Failed to check for updates,检查更新失败
-auto check update,Auto check updates,自动检查更新
-mute,Mute,静音
-open webui,Open WebUI,打开 WebUI
+without decoding.","仅转发RTP视频流到目标端口，不进行解码。","Только перенаправлять видеопоток RTP на целевой порт,
+без декодирования."
+version,"Version: ","版本：","Версия: "
+video,Video,视频,Видео
+link id,Link ID,链路 ID,ID линка
+hw decoding failed,Hardware decoding failed. Using software decoding,硬件解码失败，改用软件解码,Аппаратное декодирование не удалось. Используется программное
+recording segment saved,Recording segment saved,录制分段已保存,Сегмент записи сохранён
+reset,Reset,重置,Сброс
+new version available,"New version available: ","发现新版本：","Доступна новая версия: "
+view release,View release,前往下载,Скачать
+check update,Check update,检查更新,Проверить обновления
+checking update,Checking for updates...,正在检查更新...,Проверка обновлений...
+up to date,Already up to date,已是最新版本,Установлена последняя версия
+update check failed,Failed to check for updates,检查更新失败,Не удалось проверить обновления
+auto check update,Auto check updates,自动检查更新,Автопроверка обновлений
+mute,Mute,静音,Без звука
+open webui,Open WebUI,打开 WebUI,Открыть WebUI
