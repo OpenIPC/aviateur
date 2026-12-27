@@ -33,7 +33,6 @@ public:
 
     bool is_recording = false;
     bool auto_record_started_for_stream_ = false;
-    std::chrono::time_point<std::chrono::steady_clock> auto_record_ready_since_{};
     std::chrono::time_point<std::chrono::steady_clock> next_auto_record_retry_time_{};
 
     std::chrono::time_point<std::chrono::steady_clock> record_start_time;

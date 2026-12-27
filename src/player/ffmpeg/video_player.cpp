@@ -443,20 +443,6 @@ bool VideoPlayerFfmpeg::can_record() const {
     return true;
 }
 
-bool VideoPlayerFfmpeg::has_video_extradata() const {
-    if (!decoder || !decoder->HasVideo() || !decoder->pFormatCtx || decoder->videoStreamIndex < 0 ||
-        decoder->videoStreamIndex >= static_cast<int>(decoder->pFormatCtx->nb_streams)) {
-        return false;
-    }
-    const AVStream *stream = decoder->pFormatCtx->streams[decoder->videoStreamIndex];
-    if (!stream || !stream->codecpar) {
-        return false;
-    }
-    return stream->codecpar->extradata_size > 0 ||
-           (decoder->pVideoCodecCtx && decoder->pVideoCodecCtx->extradata_size > 0) ||
-           !decoder->GetVideoExtradata().empty();
-}
-
 bool VideoPlayerFfmpeg::start_mp4_recording() {
     if (should_stop_playing_ || !decoder || !decoder->HasVideo()) {
         return false;

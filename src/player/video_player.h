@@ -56,9 +56,6 @@ public:
     virtual bool can_record() const {
         return false;
     }
-    virtual bool has_video_extradata() const {
-        return false;
-    }
     virtual bool start_mp4_recording() = 0;
     virtual std::string stop_mp4_recording() const = 0;
 

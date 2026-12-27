@@ -34,7 +34,6 @@ public:
     std::string capture_jpeg() override;
 
     bool can_record() const override;
-    bool has_video_extradata() const override;
     bool start_mp4_recording() override;
     std::string stop_mp4_recording() const override;
 
