@@ -31,12 +31,75 @@
 
 #include "tx_frame.h"
 
+#ifdef __linux__
+    #include <linux/ip.h>
+    #include <linux/udp.h>
+#else
+    #include "cross/ip.h"
+    #include "cross/udp.h"
+#endif
+
 #define GET_H264_NAL_UNIT_TYPE(buffer_ptr) (buffer_ptr[0] & 0x1F)
 
 using u8 = uint8_t;
 
 constexpr u8 WFB_TX_PORT = 160;
 constexpr u8 WFB_RX_PORT = 32;
+constexpr uint16_t kWebUiProxyPort = 8080;
+
+namespace {
+uint16_t ipv4_checksum(const void *buf, size_t hdr_len) {
+    unsigned long sum = 0;
+    const auto *words = static_cast<const uint16_t *>(buf);
+    while (hdr_len > 1) {
+        sum += *words++;
+        if (sum & 0x80000000) {
+            sum = (sum & 0xFFFF) + (sum >> 16);
+        }
+        hdr_len -= 2;
+    }
+    while (sum >> 16) {
+        sum = (sum & 0xFFFF) + (sum >> 16);
+    }
+    return static_cast<uint16_t>(~sum);
+}
+
+// Wrap a raw alink message into [2-byte BE length][IPv4][UDP] so TxFrame can stay
+// in raw passthrough mode and be shared cleanly with WebUiBridge on UDP port 8001.
+std::vector<uint8_t> build_alink_ip_udp_packet(const uint8_t *payload, size_t payload_len) {
+    constexpr size_t iphdr_len = sizeof(struct iphdr);
+    constexpr size_t udphdr_len = sizeof(struct udphdr);
+    const size_t total_len = 2 + iphdr_len + udphdr_len + payload_len;
+
+    std::vector<uint8_t> packet(total_len, 0);
+    const uint16_t net_packet_size = htons(static_cast<uint16_t>(total_len - 2));
+    std::memcpy(packet.data(), &net_packet_size, 2);
+
+    static uint16_t packet_id = 0;
+    auto *ip = reinterpret_cast<struct iphdr *>(packet.data() + 2);
+    ip->saddr = inet_addr("10.5.0.1");
+    ip->daddr = inet_addr("10.5.0.10");
+    ip->ihl = 5;
+    ip->version = 4;
+    ip->tos = 0;
+    ip->tot_len = htons(static_cast<uint16_t>(total_len - 2));
+    ip->id = htons(packet_id++);
+    ip->frag_off = 0;
+    ip->ttl = 64;
+    ip->protocol = IPPROTO_UDP;
+    ip->check = 0;
+    ip->check = ipv4_checksum(ip, iphdr_len);
+
+    auto *udp = reinterpret_cast<struct udphdr *>(ip + 1);
+    udp->source = htons(54321);
+    udp->dest = htons(9999);
+    udp->len = htons(static_cast<uint16_t>(udphdr_len + payload_len));
+    udp->check = 0;
+
+    std::memcpy(udp + 1, payload, payload_len);
+    return packet;
+}
+} // namespace
 
 inline bool isH264(const uint8_t *data) {
     auto h264NalType = GET_H264_NAL_UNIT_TYPE(data);
@@ -438,7 +501,10 @@ bool WfbngLink::start(const DeviceId &deviceId, uint8_t channel, int channelWidt
         return false;
     }
 
-    tx_frame = std::make_shared<TxFrame>(true);
+    // Raw passthrough mode: callers (WebUiBridge and alink) frame their own
+    // [2-byte BE length][IPv4 packet] datagrams before sending to UDP port 8001.
+    // Using a single TxFrame keeps one wfb-ng session key and FEC sequence on WFB_TX_PORT.
+    tx_frame = std::make_shared<TxFrame>(false);
 
     usb_thread = std::make_shared<std::thread>([=, this]() {
         WiFiDriver wifi_driver{logger};
@@ -542,6 +608,10 @@ bool WfbngLink::start(const DeviceId &deviceId, uint8_t channel, int channelWidt
 
         GuiInterface::Instance().PutLog(LogLevel::Info, "USB thread stopped");
     });
+
+    // Expose the sky-end WebUI on localhost without requiring a privileged TUN interface.
+    web_ui_bridge_ = std::make_unique<WebUiBridge>();
+    web_ui_bridge_->start(kWebUiProxyPort, "10.5.0.1", "10.5.0.10", 80, 8001, 8000);
 
     return true;
 }
@@ -677,9 +747,12 @@ void WfbngLink::start_link_quality_thread() {
 
                 // printf("Alink thread sends a packet, size %lu\n", buf_size);
 
+                const auto packet =
+                    build_alink_ip_udp_packet(reinterpret_cast<const uint8_t *>(message), buf_size);
+
                 const ssize_t sent = wfb_sendto(sock_fd,
-                                                message,
-                                                (int)buf_size,
+                                                packet.data(),
+                                                static_cast<int>(packet.size()),
                                                 0,
                                                 (struct sockaddr *)&server_addr,
                                                 sizeof(server_addr));
@@ -810,9 +883,18 @@ void WfbngLink::handle_80211_frame(const Packet &packet) {
     else if (frame.MatchesChannelID(mavlink_channel_id_be8)) {
         // GuiInterface::Instance().PutLog(LogLevel::Warn, "Received a MAVLink frame, but we're unable to handle it!");
     }
-    // UDP frame
+    // UDP tunnel downlink frame -> forward to localhost:8000 for WebUiBridge.
     else if (frame.MatchesChannelID(udp_channel_id_be8)) {
-        // GuiInterface::Instance().PutLog(LogLevel::Warn, "Received a UDP frame, but we're unable to handle it!");
+        udp_aggregator->process_packet(packet.Data.data() + sizeof(ieee80211_header),
+                                       packet.Data.size() - sizeof(ieee80211_header) - 4,
+                                       0,
+                                       antenna,
+                                       rssi,
+                                       noise,
+                                       freq,
+                                       0,
+                                       0,
+                                       NULL);
     }
 }
 
@@ -850,6 +932,11 @@ void WfbngLink::stop() {
         usb_thread.reset();
     }
 
+    if (web_ui_bridge_) {
+        web_ui_bridge_->stop();
+        web_ui_bridge_.reset();
+    }
+
     // Destroy video and UDP aggregators, forcibly close the socket ports they hold
     {
         std::lock_guard lock(agg_mutex);
@@ -864,6 +951,14 @@ bool WfbngLink::get_alink_enabled() const {
 
 int WfbngLink::get_alink_tx_power() const {
     return alink_tx_power;
+}
+
+bool WfbngLink::is_web_ui_bridge_running() const {
+    return web_ui_bridge_ && web_ui_bridge_->is_running();
+}
+
+uint16_t WfbngLink::get_web_ui_bridge_port() const {
+    return web_ui_bridge_ ? web_ui_bridge_->local_proxy_port() : kWebUiProxyPort;
 }
 
 void WfbngLink::enable_alink(const bool enable) {

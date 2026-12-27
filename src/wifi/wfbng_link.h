@@ -31,6 +31,7 @@
 #include "WiFiDriver.h"
 #include "fec_controller.h"
 #include "tx_frame.h"
+#include "web_ui_bridge.h"
 
 struct DeviceId {
     uint16_t vendor_id;
@@ -72,6 +73,10 @@ public:
     int get_alink_tx_power() const;
 
     void set_alink_tx_power(int tx_power);
+
+    bool is_web_ui_bridge_running() const;
+
+    uint16_t get_web_ui_bridge_port() const;
 
     void set_link_id(uint32_t id) {
         link_id = id;
@@ -141,4 +146,6 @@ protected:
     bool alink_enabled = false;
     int alink_tx_power = 30;
     // --------------- Adaptive link
+
+    std::unique_ptr<WebUiBridge> web_ui_bridge_;
 };

@@ -385,6 +385,28 @@ void ControlPanel::on_ready() {
             }
         }
 
+
+
+        {
+            auto webui_button = std::make_shared<vecgui::Button>();
+            webui_button->set_text(get_context()->translation_server->get_translation("open webui"));
+            webui_button->set_custom_minimum_size({0, button_height});
+            webui_button->set_container_sizing_h(vecgui::ContainerSizingFlag::Fill);
+            webui_button->set_container_sizing_v(vecgui::ContainerSizingFlag::NoExpand);
+
+            // Open the local LwIP WebUI proxy when the wfb-ng link is active.
+            auto callback = [] {
+                const auto link = GuiInterface::Instance().link_;
+                if (!link || !link->is_web_ui_bridge_running()) {
+                    GuiInterface::Instance().ShowTip("Start WFB-ng link first", true);
+                    return;
+                }
+                open_url("http://127.0.0.1:" + std::to_string(link->get_web_ui_bridge_port()));
+            };
+            webui_button->on_triggered.connect(callback);
+            top_vbox->add_child(webui_button);
+        }
+
         {
             play_button_ = std::make_shared<vecgui::Button>();
             play_button_->set_custom_minimum_size({0, 48});
