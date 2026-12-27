@@ -23,7 +23,49 @@ Mp4Encoder::~Mp4Encoder() {
     }
 }
 
-void Mp4Encoder::addTrack(AVStream *stream, const AVCodecContext *codecCtx) {
+bool Mp4Encoder::copyExtradataToStreamLocked(AVStream *os, const uint8_t *data, int size) {
+    if (!os || !os->codecpar || !data || size <= 0) {
+        return false;
+    }
+    uint8_t *buf = static_cast<uint8_t *>(av_mallocz(static_cast<size_t>(size) + AV_INPUT_BUFFER_PADDING_SIZE));
+    if (!buf) {
+        return false;
+    }
+    memcpy(buf, data, static_cast<size_t>(size));
+    if (os->codecpar->extradata) {
+        av_freep(&os->codecpar->extradata);
+    }
+    os->codecpar->extradata = buf;
+    os->codecpar->extradata_size = size;
+    return true;
+}
+
+bool Mp4Encoder::writeHeaderLocked() {
+    if (!formatCtx_ || !formatCtx_->pb) {
+        return false;
+    }
+
+    // Write output stream header information
+    AVDictionary *opts = nullptr;
+    // Fragmented MP4 flags for maximum resilience against crashes + QuickTime compatibility (write_colr)
+    av_dict_set(&opts, "movflags", "frag_keyframe+empty_moov+default_base_moof+write_colr", 0);
+    const int ret = avformat_write_header(formatCtx_.get(), &opts);
+    av_dict_free(&opts);
+
+    if (ret < 0) {
+        char errbuf[AV_ERROR_MAX_STRING_SIZE] = {};
+        av_strerror(ret, errbuf, sizeof(errbuf));
+        GuiInterface::Instance().PutLog(LogLevel::Error, "avformat_write_header failed: {}", errbuf);
+        return false;
+    }
+
+    headerWritten_.store(true);
+    return true;
+}
+
+void Mp4Encoder::addTrack(AVStream *stream,
+                          const AVCodecContext *codecCtx,
+                          const std::vector<uint8_t> &fallbackExtradata) {
     if (!formatCtx_ || !stream || !stream->codecpar) {
         return;
     }
@@ -57,13 +99,13 @@ void Mp4Encoder::addTrack(AVStream *stream, const AVCodecContext *codecCtx) {
         return;
     }
 
-    // Copy extradata from codec context if missing from stream codecpar (critical for QuickTime Player MP4 metadata)
-    if (codecCtx && codecCtx->extradata && codecCtx->extradata_size > 0 && os->codecpar->extradata_size == 0) {
-        os->codecpar->extradata =
-            static_cast<uint8_t *>(av_mallocz(codecCtx->extradata_size + AV_INPUT_BUFFER_PADDING_SIZE));
-        if (os->codecpar->extradata) {
-            memcpy(os->codecpar->extradata, codecCtx->extradata, codecCtx->extradata_size);
-            os->codecpar->extradata_size = codecCtx->extradata_size;
+    // Copy extradata from codec context or cached in-band parameter sets if missing from stream codecpar
+    // (required for valid hvcC/avcC boxes in MP4 headers).
+    if (os->codecpar->extradata_size == 0) {
+        if (codecCtx && codecCtx->extradata && codecCtx->extradata_size > 0) {
+            copyExtradataToStreamLocked(os, codecCtx->extradata, codecCtx->extradata_size);
+        } else if (!fallbackExtradata.empty()) {
+            copyExtradataToStreamLocked(os, fallbackExtradata.data(), static_cast<int>(fallbackExtradata.size()));
         }
     }
 
@@ -113,21 +155,24 @@ bool Mp4Encoder::start() {
         return false;
     }
 
-    // Write output stream header information
-    AVDictionary *opts = nullptr;
-    // Fragmented MP4 flags for maximum resilience against crashes + QuickTime compatibility (write_colr)
-    av_dict_set(&opts, "movflags", "frag_keyframe+empty_moov+default_base_moof+write_colr", 0);
-    const int ret = avformat_write_header(formatCtx_.get(), &opts);
-    av_dict_free(&opts);
+    const AVStream *videoStream = formatCtx_->streams[videoIndex];
+    const bool needsParamSetExtradata =
+        videoStream && videoStream->codecpar &&
+        (videoStream->codecpar->codec_id == AV_CODEC_ID_HEVC || videoStream->codecpar->codec_id == AV_CODEC_ID_H264);
+    const bool hasExtradata = videoStream && videoStream->codecpar && videoStream->codecpar->extradata_size > 0;
 
-    if (ret < 0) {
-        char errbuf[AV_ERROR_MAX_STRING_SIZE] = {};
-        av_strerror(ret, errbuf, sizeof(errbuf));
-        GuiInterface::Instance().PutLog(LogLevel::Error, "avformat_write_header failed: {}", errbuf);
-        if (formatCtx_->pb) {
-            avio_closep(&formatCtx_->pb);
+    if (!needsParamSetExtradata || hasExtradata) {
+        if (!writeHeaderLocked()) {
+            if (formatCtx_->pb) {
+                avio_closep(&formatCtx_->pb);
+            }
+            return false;
         }
-        return false;
+    } else {
+        headerWritten_.store(false);
+        GuiInterface::Instance().PutLog(
+            LogLevel::Info,
+            "MP4 header write deferred until in-band parameter sets and keyframe are received");
     }
 
     isOpen_ = true;
@@ -137,7 +182,9 @@ bool Mp4Encoder::start() {
     return true;
 }
 
-void Mp4Encoder::writePacket(const std::shared_ptr<AVPacket> &pkt, bool isVideo) {
+void Mp4Encoder::writePacket(const std::shared_ptr<AVPacket> &pkt,
+                             bool isVideo,
+                             const std::vector<uint8_t> &fallbackExtradata) {
     if (!pkt) {
         return;
     }
@@ -150,6 +197,26 @@ void Mp4Encoder::writePacket(const std::shared_ptr<AVPacket> &pkt, bool isVideo)
     const int streamIndex = isVideo ? videoIndex : audioIndex;
     if (streamIndex < 0 || streamIndex >= static_cast<int>(formatCtx_->nb_streams)) {
         return;
+    }
+
+    if (!headerWritten_.load()) {
+        if (!isVideo || !(pkt->flags & AV_PKT_FLAG_KEY) || fallbackExtradata.empty()) {
+            return;
+        }
+
+        AVStream *videoStream = formatCtx_->streams[videoIndex];
+        if (!copyExtradataToStreamLocked(videoStream,
+                                         fallbackExtradata.data(),
+                                         static_cast<int>(fallbackExtradata.size()))) {
+            return;
+        }
+
+        GuiInterface::Instance().PutLog(LogLevel::Info,
+                                        "Writing deferred MP4 header with {} bytes of cached extradata",
+                                        fallbackExtradata.size());
+        if (!writeHeaderLocked()) {
+            return;
+        }
     }
 
     // Wait for the first video keyframe before writing packets
@@ -197,11 +264,13 @@ void Mp4Encoder::stop() {
     isOpen_ = false;
 
     if (formatCtx_) {
-        int ret = av_write_trailer(formatCtx_.get());
-        if (ret < 0) {
-            char errbuf[AV_ERROR_MAX_STRING_SIZE] = {};
-            av_strerror(ret, errbuf, sizeof(errbuf));
-            GuiInterface::Instance().PutLog(LogLevel::Error, "av_write_trailer failed: {}", errbuf);
+        if (headerWritten_.load()) {
+            int ret = av_write_trailer(formatCtx_.get());
+            if (ret < 0) {
+                char errbuf[AV_ERROR_MAX_STRING_SIZE] = {};
+                av_strerror(ret, errbuf, sizeof(errbuf));
+                GuiInterface::Instance().PutLog(LogLevel::Error, "av_write_trailer failed: {}", errbuf);
+            }
         }
         if (formatCtx_->pb) {
             avio_closep(&formatCtx_->pb);

@@ -222,9 +222,12 @@ void VideoPlayerFfmpeg::play(const std::string &playUrl, bool forceSoftwareDecod
                     if (restartRecordingAfterReconnect) {
                         restartRecordingAfterReconnect = false;
                         if (start_mp4_recording()) {
-                            GuiInterface::Instance().PutLog(LogLevel::Info, "New MP4 recording segment started after reconnect");
+                            GuiInterface::Instance().PutLog(LogLevel::Info,
+                                                            "New MP4 recording segment started after reconnect");
                         } else {
-                            GuiInterface::Instance().PutLog(LogLevel::Error, "Failed to start new MP4 recording segment after reconnect");
+                            GuiInterface::Instance().PutLog(
+                                LogLevel::Error,
+                                "Failed to start new MP4 recording segment after reconnect");
                         }
                     }
 
@@ -251,7 +254,9 @@ void VideoPlayerFfmpeg::play(const std::string &playUrl, bool forceSoftwareDecod
                         isSignalLostNotified = true;
 
                         if (mp4Encoder_) {
-                            GuiInterface::Instance().PutLog(LogLevel::Info, "Stopping current MP4 segment due to send packet error reconnect");
+                            GuiInterface::Instance().PutLog(
+                                LogLevel::Info,
+                                "Stopping current MP4 segment due to send packet error reconnect");
                             stop_mp4_recording();
                             restartRecordingAfterReconnect = true;
                         }
@@ -282,8 +287,9 @@ void VideoPlayerFfmpeg::play(const std::string &playUrl, bool forceSoftwareDecod
                         readRetryCount++;
                         if (readRetryCount >= 1) {
                             if (mp4Encoder_) {
-                                GuiInterface::Instance().PutLog(LogLevel::Info,
-                                                                "Stopping current MP4 segment due to signal loss reconnect");
+                                GuiInterface::Instance().PutLog(
+                                    LogLevel::Info,
+                                    "Stopping current MP4 segment due to signal loss reconnect");
                                 stop_mp4_recording();
                                 restartRecordingAfterReconnect = true;
                             }
@@ -447,7 +453,8 @@ bool VideoPlayerFfmpeg::has_video_extradata() const {
         return false;
     }
     return stream->codecpar->extradata_size > 0 ||
-           (decoder->pVideoCodecCtx && decoder->pVideoCodecCtx->extradata_size > 0);
+           (decoder->pVideoCodecCtx && decoder->pVideoCodecCtx->extradata_size > 0) ||
+           !decoder->GetVideoExtradata().empty();
 }
 
 bool VideoPlayerFfmpeg::start_mp4_recording() {
@@ -487,19 +494,23 @@ bool VideoPlayerFfmpeg::start_mp4_recording() {
         encoder->addTrack(decoder->pFormatCtx->streams[decoder->audioStreamIndex], decoder->pAudioCodecCtx);
     }
 
-    // Add video track with codec context extradata for QuickTime compatibility.
+    // Add video track with codec context extradata (or cached in-band parameter sets) for MP4 compatibility.
     if (decoder->HasVideo()) {
         const AVStream *vstream = decoder->pFormatCtx->streams[decoder->videoStreamIndex];
+        const auto cachedExtradata = decoder->GetVideoExtradata();
         GuiInterface::Instance().PutLog(
             LogLevel::Info,
-            "Starting MP4 recording: {}x{}, stream extradata={}, ctx extradata={}, tb={}/{}",
+            "Starting MP4 recording: {}x{}, stream extradata={}, ctx extradata={}, cached extradata={}, tb={}/{}",
             decoder->GetWidth(),
             decoder->GetHeight(),
             (vstream && vstream->codecpar) ? vstream->codecpar->extradata_size : -1,
             decoder->pVideoCodecCtx ? decoder->pVideoCodecCtx->extradata_size : -1,
+            cachedExtradata.size(),
             vstream ? vstream->time_base.num : -1,
             vstream ? vstream->time_base.den : -1);
-        encoder->addTrack(decoder->pFormatCtx->streams[decoder->videoStreamIndex], decoder->pVideoCodecCtx);
+        encoder->addTrack(decoder->pFormatCtx->streams[decoder->videoStreamIndex],
+                          decoder->pVideoCodecCtx,
+                          cachedExtradata);
     }
 
     if (!encoder->start()) {
@@ -523,7 +534,12 @@ bool VideoPlayerFfmpeg::start_mp4_recording() {
             enc = mp4Encoder_;
         }
         if (enc) {
-            enc->writePacket(packet, packet->stream_index == decoder->videoStreamIndex);
+            const bool isVideo = packet->stream_index == decoder->videoStreamIndex;
+            if (isVideo && !enc->isHeaderWritten()) {
+                enc->writePacket(packet, true, decoder->GetVideoExtradata());
+            } else {
+                enc->writePacket(packet, isVideo);
+            }
         }
     });
 
@@ -709,7 +725,8 @@ void VideoPlayerFfmpeg::handleRecordingSegmentChange() {
         return;
     }
 
-    GuiInterface::Instance().PutLog(LogLevel::Info, "Auto-segmenting MP4 recording due to stream reconnect or resolution change");
+    GuiInterface::Instance().PutLog(LogLevel::Info,
+                                    "Auto-segmenting MP4 recording due to stream reconnect or resolution change");
 
     std::string savedFile = stop_mp4_recording();
     if (!savedFile.empty()) {

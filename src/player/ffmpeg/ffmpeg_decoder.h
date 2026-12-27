@@ -6,6 +6,7 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "ffmpeg_include.h"
 
@@ -94,18 +95,33 @@ public:
     void ResetHeaderState() {
         hasSps = false;
         hasPps = false;
+        hasVps = false;
         isWaitingForKeyframe = true;
         width = 0;
         height = 0;
+        std::lock_guard lock(paramSetsMtx_);
+        cachedVps_.clear();
+        cachedSps_.clear();
+        cachedPps_.clear();
     }
+
+    /**
+     * @brief Returns cached in-band Annex-B parameter sets (H.264: SPS+PPS, HEVC: VPS+SPS+PPS)
+     *        when complete, or an empty vector if not yet received.
+     */
+    std::vector<uint8_t> GetVideoExtradata() const;
 
     void ResetTimeout() {
         startTime = std::chrono::steady_clock::now();
     }
 
 #ifdef __APPLE__
-    void SetZeroCopyEnabled(bool enabled) { mZeroCopyEnabled = enabled; }
-    bool IsZeroCopyEnabled() const { return mZeroCopyEnabled; }
+    void SetZeroCopyEnabled(bool enabled) {
+        mZeroCopyEnabled = enabled;
+    }
+    bool IsZeroCopyEnabled() const {
+        return mZeroCopyEnabled;
+    }
 #endif
 
     void SetGotPktCallback(std::function<void(const std::shared_ptr<AVPacket> &packet)> cb);
@@ -221,7 +237,14 @@ private:
     // NALU State machine for stability
     bool hasSps = false;
     bool hasPps = false;
+    bool hasVps = false;
     bool isWaitingForKeyframe = true;
+
+    // Cached in-band Annex-B parameter sets (each prefixed with 00 00 00 01)
+    mutable std::mutex paramSetsMtx_;
+    std::vector<uint8_t> cachedVps_;
+    std::vector<uint8_t> cachedSps_;
+    std::vector<uint8_t> cachedPps_;
 
     std::atomic<bool> abortRequest = false;
 

@@ -1,8 +1,10 @@
 ﻿#pragma once
 
+#include <atomic>
 #include <memory>
 #include <mutex>
 #include <string>
+#include <vector>
 
 #include "ffmpeg_include.h"
 
@@ -24,9 +26,17 @@ public:
 
     void stop();
 
-    void addTrack(AVStream *stream, const AVCodecContext *codecCtx = nullptr);
+    void addTrack(AVStream *stream,
+                  const AVCodecContext *codecCtx = nullptr,
+                  const std::vector<uint8_t> &fallbackExtradata = {});
 
-    void writePacket(const std::shared_ptr<AVPacket> &pkt, bool isVideo);
+    void writePacket(const std::shared_ptr<AVPacket> &pkt,
+                     bool isVideo,
+                     const std::vector<uint8_t> &fallbackExtradata = {});
+
+    bool isHeaderWritten() const {
+        return headerWritten_.load();
+    }
 
     int videoIndex = -1;
     int audioIndex = -1;
@@ -34,9 +44,15 @@ public:
     std::string saveFilePath_;
 
 private:
+    bool writeHeaderLocked();
+
+    bool copyExtradataToStreamLocked(AVStream *os, const uint8_t *data, int size);
+
     bool isOpen_ = false;
 
     bool startedOnce_ = false;
+
+    std::atomic<bool> headerWritten_ = false;
 
     std::shared_ptr<AVFormatContext> formatCtx_;
 

@@ -11,14 +11,31 @@
 #undef max
 
 namespace {
-// Helper to find Annex B start codes (00 00 01 or 00 00 00 01)
-const uint8_t *find_start_code(const uint8_t *p, const uint8_t *end) {
-    while (p + 3 < end) {
-        if (p[0] == 0 && p[1] == 0 && p[2] == 1) return p;
-        if (p[0] == 0 && p[1] == 0 && p[2] == 0 && p[3] == 1) return p;
+// Helper to find Annex B start codes (00 00 00 01 or 00 00 01)
+// Returns pointer to the start of the start code and sets startCodeLen to 3 or 4.
+const uint8_t *find_start_code(const uint8_t *p, const uint8_t *end, size_t *startCodeLen = nullptr) {
+    while (p + 3 <= end) {
+        if (p + 4 <= end && p[0] == 0 && p[1] == 0 && p[2] == 0 && p[3] == 1) {
+            if (startCodeLen) *startCodeLen = 4;
+            return p;
+        }
+        if (p[0] == 0 && p[1] == 0 && p[2] == 1) {
+            if (startCodeLen) *startCodeLen = 3;
+            return p;
+        }
         p++;
     }
     return nullptr;
+}
+
+void store_annexb_nalu(std::vector<uint8_t> &dst, const uint8_t *nalStart, const uint8_t *nalEnd) {
+    if (!nalStart || nalEnd <= nalStart) {
+        return;
+    }
+    static constexpr uint8_t kStartCode[4] = {0x00, 0x00, 0x00, 0x01};
+    dst.resize(sizeof(kStartCode) + static_cast<size_t>(nalEnd - nalStart));
+    memcpy(dst.data(), kStartCode, sizeof(kStartCode));
+    memcpy(dst.data() + sizeof(kStartCode), nalStart, static_cast<size_t>(nalEnd - nalStart));
 }
 
 // Callback for AVIOContext to read from memory
@@ -906,6 +923,35 @@ void FfmpegDecoder::ClearAudioBuff() {
     }
 }
 
+std::vector<uint8_t> FfmpegDecoder::GetVideoExtradata() const {
+    std::lock_guard lock(paramSetsMtx_);
+    if (!pVideoCodecCtx) {
+        return {};
+    }
+
+    const AVCodecID codecId = pVideoCodecCtx->codec_id;
+    std::vector<uint8_t> extradata;
+
+    if (codecId == AV_CODEC_ID_HEVC) {
+        if (cachedVps_.empty() || cachedSps_.empty() || cachedPps_.empty()) {
+            return {};
+        }
+        extradata.reserve(cachedVps_.size() + cachedSps_.size() + cachedPps_.size());
+        extradata.insert(extradata.end(), cachedVps_.begin(), cachedVps_.end());
+        extradata.insert(extradata.end(), cachedSps_.begin(), cachedSps_.end());
+        extradata.insert(extradata.end(), cachedPps_.begin(), cachedPps_.end());
+    } else if (codecId == AV_CODEC_ID_H264) {
+        if (cachedSps_.empty() || cachedPps_.empty()) {
+            return {};
+        }
+        extradata.reserve(cachedSps_.size() + cachedPps_.size());
+        extradata.insert(extradata.end(), cachedSps_.begin(), cachedSps_.end());
+        extradata.insert(extradata.end(), cachedPps_.begin(), cachedPps_.end());
+    }
+
+    return extradata;
+}
+
 bool FfmpegDecoder::parseNalUnits(const AVPacket *pkt) {
     if (!pVideoCodecCtx) return true;
 
@@ -920,36 +966,49 @@ bool FfmpegDecoder::parseNalUnits(const AVPacket *pkt) {
     const uint8_t *end = data + size;
 
     while (p < end) {
-        p = find_start_code(p, end);
-        if (!p) break;
+        size_t scLen = 0;
+        const uint8_t *sc = find_start_code(p, end, &scLen);
+        if (!sc) break;
 
-        // Skip start code
-        if (p[2] == 1)
-            p += 3;
-        else
-            p += 4;
+        const uint8_t *nalStart = sc + scLen;
+        if (nalStart >= end) break;
 
-        if (p >= end) break;
+        const uint8_t *nextSc = find_start_code(nalStart, end, nullptr);
+        const uint8_t *nalEnd = nextSc ? nextSc : end;
 
         if (codecId == AV_CODEC_ID_H264) {
-            int type = p[0] & 0x1F;
+            int type = nalStart[0] & 0x1F;
             if (type == 7) { // SPS
                 hasSps = true;
+                std::lock_guard lock(paramSetsMtx_);
+                store_annexb_nalu(cachedSps_, nalStart, nalEnd);
             } else if (type == 8) { // PPS
                 hasPps = true;
+                std::lock_guard lock(paramSetsMtx_);
+                store_annexb_nalu(cachedPps_, nalStart, nalEnd);
             } else if (type == 5) { // IDR
                 containsIdr = true;
             }
         } else if (codecId == AV_CODEC_ID_HEVC) {
-            int type = (p[0] >> 1) & 0x3F;
-            if (type == 33) { // SPS
+            int type = (nalStart[0] >> 1) & 0x3F;
+            if (type == 32) { // VPS
+                hasVps = true;
+                std::lock_guard<std::mutex> lock(paramSetsMtx_);
+                store_annexb_nalu(cachedVps_, nalStart, nalEnd);
+            } else if (type == 33) { // SPS
                 hasSps = true;
+                std::lock_guard<std::mutex> lock(paramSetsMtx_);
+                store_annexb_nalu(cachedSps_, nalStart, nalEnd);
             } else if (type == 34) { // PPS
                 hasPps = true;
+                std::lock_guard<std::mutex> lock(paramSetsMtx_);
+                store_annexb_nalu(cachedPps_, nalStart, nalEnd);
             } else if (type >= 16 && type <= 21) { // IRAP (IDR/CRA/BLA)
                 containsIdr = true;
             }
         }
+
+        p = nalEnd;
     }
 
     // Keyframe flag from FFmpeg is also a good indicator
