@@ -246,10 +246,19 @@ void VideoPlayerFfmpeg::play(const std::string &playUrl, bool forceSoftwareDecod
                 // Decoder error.
                 catch (const SendPacketException &e) {
                     consecutiveFrameCount = 0;
-                    has_emitted_ready_ = false;
                     GuiInterface::Instance().PutLog(LogLevel::Error, "Send packet failed: {}", e.what());
 
-                    if (++sendPacketErrorCount > 10) {
+                    if (++sendPacketErrorCount <= 10) {
+                        // Prefer soft recovery on transient RTP loss: flush broken decoder state
+                        // and wait for the next keyframe without dropping the input or splitting MP4.
+                        GuiInterface::Instance().PutLog(
+                            LogLevel::Info,
+                            "Flushing video decoder and waiting for next keyframe (attempt {}/10)",
+                            sendPacketErrorCount);
+                        localDecoder->FlushVideoDecoder();
+                    } else {
+                        // Fall back to a full reconnect only after repeated post-flush failures.
+                        has_emitted_ready_ = false;
                         GuiInterface::Instance().ShowTip("codec error, reconnecting...", true);
                         isSignalLostNotified = true;
 

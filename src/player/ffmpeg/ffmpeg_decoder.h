@@ -111,6 +111,12 @@ public:
      */
     std::vector<uint8_t> GetVideoExtradata() const;
 
+    /**
+     * @brief Soft-recover the video decoder after transient packet loss without reopening the input.
+     *        Flushes decoder buffers and waits for the next keyframe while preserving cached parameter sets.
+     */
+    void FlushVideoDecoder();
+
     void ResetTimeout() {
         startTime = std::chrono::steady_clock::now();
     }

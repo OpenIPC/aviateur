@@ -923,6 +923,18 @@ void FfmpegDecoder::ClearAudioBuff() {
     }
 }
 
+void FfmpegDecoder::FlushVideoDecoder() {
+    std::lock_guard lck(_releaseLock);
+    // Reset decoder reference state (e.g. after VideoToolbox fails on a corrupted inter-frame)
+    // and skip the rest of the damaged GOP until the next keyframe arrives.
+    if (pVideoCodecCtx) {
+        avcodec_flush_buffers(pVideoCodecCtx);
+    }
+    // Keep hasSps/hasPps and cached parameter sets intact so decoding can resume immediately
+    // on the next keyframe even if parameter sets are not repeated.
+    isWaitingForKeyframe = true;
+}
+
 std::vector<uint8_t> FfmpegDecoder::GetVideoExtradata() const {
     std::lock_guard lock(paramSetsMtx_);
     if (!pVideoCodecCtx) {
